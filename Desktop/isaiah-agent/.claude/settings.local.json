@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s -H \"xi-api-key: 7ef925ca5a0c0b22e3e828c0fb97037ecd1c0cc5ade3c0b0d43cb5672174bc56\" \"https://api.elevenlabs.io/v1/convai/conversations/conv_6701knsc8j1vf89a9vdnjec8qyxp\")",
+      "Bash(python -c \"import sys, json; d=json.load\\(sys.stdin\\); print\\('status:', d.get\\('status'\\)\\); print\\('has_audio:', d.get\\('has_audio'\\)\\); print\\('duration:', d.get\\('metadata',{}\\).get\\('call_duration_secs'\\)\\)\")",
+      "Bash(python -m pip install pytz anthropic playwright requests schedule --quiet)",
+      "Bash(python -c \"import main\")",
+      "Bash(python -c \"import main; print\\('OK: main.py imports cleanly'\\)\")",
+      "Bash(python -c ':*)",
+      "Bash(python -m playwright install chromium)",
+      "Bash(python main.py)",
+      "Bash(taskkill //F //IM python.exe)",
+      "Bash(python test_voice_dry_run.py)",
+      "Bash(curl -s -H \"xi-api-key: 7ef925ca5a0c0b22e3e828c0fb97037ecd1c0cc5ade3c0b0d43cb5672174bc56\" \"https://api.elevenlabs.io/v1/convai/conversations/conv_7601knse29jafzbtza75f7aqvp5s\")",
+      "Bash(python debug_text_dom2.py)",
+      "Bash(python test_text_send.py)",
+      "Bash(python _dash_fix.py)",
+      "Bash(rm _dash_fix.py)",
+      "Bash(python -c \"from main import ProspectingAgent; ProspectingAgent\\(\\); print\\('OK preflight'\\)\")",
+      "Bash(rm logs/activity.jsonl)",
+      "Bash(python -c \"from activity_logger import _regenerate_html; _regenerate_html\\(\\)\")",
+      "Bash(start \"\" \"logs/activity.html\")",
+      "Bash(python backfill_today.py)",
+      "Bash(start \"\" \"C:/Users/Chato/Desktop/isaiah-agent/files/logs/activity.html\")",
+      "Bash(tasklist //FI \"IMAGENAME eq python.exe\")",
+      "Bash(python -c \"import system_brain; import models; import config; import decision_engine; import voice_agent; import message_composer; print\\('OK'\\)\")",
+      "Bash(PYTHONIOENCODING=utf-8 python test_single_contact.py 9152035396)",
+      "Bash(PYTHONIOENCODING=utf-8 python test_single_contact.py 9157609407)",
+      "Bash(PYTHONIOENCODING=utf-8 python main.py)",
+      "Bash(taskkill /F /IM python.exe)"
+    ]
+  }
+}

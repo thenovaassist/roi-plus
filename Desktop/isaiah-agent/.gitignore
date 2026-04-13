@@ -1,0 +1,5 @@
+files/.env
+files/logs/
+files/browser_state/
+files/__pycache__/
+*.pyc
