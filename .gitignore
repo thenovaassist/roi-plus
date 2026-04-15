@@ -1,0 +1,6 @@
+
+# Worktree-local Claude settings (untracked)
+.claude/settings.local.json
+
+# Brainstorming artifacts
+.superpowers/
