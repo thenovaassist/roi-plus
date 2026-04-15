@@ -35,6 +35,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: Inter, var(--font-inter), system-ui, sans-serif;
+  --animate-fade-in: fade-in 0.3s ease-out;
 }
 
 :root {
@@ -100,6 +102,11 @@
   --sidebar-border: oklch(0.27 0.005 270);
   --sidebar-accent: oklch(0.25 0.005 270);
   --sidebar-accent-foreground: oklch(0.95 0.002 250);
+}
+
+@keyframes fade-in {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 @layer base {

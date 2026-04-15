@@ -32,7 +32,6 @@
     "eslint-config-next": "16.2.3",
     "supabase": "^2.91.2",
     "tailwindcss": "^4",
-    "tailwindcss-animate": "^1.0.7",
     "typescript": "^5"
   }
 }
