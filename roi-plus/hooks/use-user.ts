@@ -13,14 +13,27 @@ export function useUser() {
     queryFn: async () => {
       if (!authUser) return null;
 
-      const { data, error } = await supabase
+      // Fetch user profile
+      const { data: user, error: userError } = await supabase
         .from("users")
-        .select("*, organizations(*)")
+        .select("*")
         .eq("id", authUser.id)
         .single();
 
-      if (error) throw error;
-      return data;
+      if (userError) throw userError;
+
+      // Fetch organization separately (avoids PostgREST embedding issues)
+      let organization = null;
+      if (user.organization_id) {
+        const { data: org } = await supabase
+          .from("organizations")
+          .select("*")
+          .eq("id", user.organization_id)
+          .single();
+        organization = org;
+      }
+
+      return { ...user, organization };
     },
     enabled: !!authUser,
   });
