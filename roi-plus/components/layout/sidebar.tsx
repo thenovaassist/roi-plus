@@ -36,7 +36,7 @@ const navItems = [
     label: "Prospects",
     href: "/prospects",
     icon: Users,
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Training",
