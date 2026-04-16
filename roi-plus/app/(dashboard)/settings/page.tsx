@@ -1,26 +1,29 @@
-import { Settings } from "lucide-react";
+"use client";
+
+import { SettingsLayout } from "@/components/modules/settings/settings-layout";
+import { ProfileForm } from "@/components/modules/settings/profile-form";
+import { IntegrationList } from "@/components/modules/settings/integration-list";
+import { CsvImport } from "@/components/modules/settings/csv-import";
 
 export default function SettingsPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage your account, integrations, and preferences.
-        </p>
-      </div>
-
-      <div className="flex min-h-[400px] items-center justify-center rounded-lg border border-dashed">
-        <div className="text-center">
-          <Settings className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
-          <p className="text-sm font-medium text-muted-foreground">
-            Settings & Integrations — Phase 6
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground/60">
-            Profile, CRM connections, email, calendar, and preferences.
-          </p>
-        </div>
-      </div>
-    </div>
+    <SettingsLayout>
+      {{
+        profile: <ProfileForm />,
+        integrations: (
+          <div className="space-y-8">
+            <IntegrationList />
+            <CsvImport />
+          </div>
+        ),
+        preferences: (
+          <div className="rounded-lg border border-dashed p-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              Notification preferences, timezone, and display settings coming soon.
+            </p>
+          </div>
+        ),
+      }}
+    </SettingsLayout>
   );
 }
