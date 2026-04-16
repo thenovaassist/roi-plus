@@ -1,8 +1,13 @@
 "use client";
 
-import { Sparkles, X } from "lucide-react";
+import { Sparkles, X, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useInsights, useGenerateInsights } from "@/hooks/use-insights";
+import { useRealtimeInsights } from "@/hooks/use-realtime-insights";
+import { InsightCard } from "@/components/modules/jarvis/insight-card";
+import { cn } from "@/lib/utils";
 
 interface JarvisSidebarProps {
   open: boolean;
@@ -10,7 +15,15 @@ interface JarvisSidebarProps {
 }
 
 export function JarvisSidebar({ open, onClose }: JarvisSidebarProps) {
+  const { data: insights, isLoading } = useInsights();
+  const generateInsights = useGenerateInsights();
+  useRealtimeInsights();
+
   if (!open) return null;
+
+  const criticalInsights = insights?.filter((i) => i.urgency === "critical") ?? [];
+  const warningInsights = insights?.filter((i) => i.urgency === "warning") ?? [];
+  const infoInsights = insights?.filter((i) => i.urgency === "info") ?? [];
 
   return (
     <aside className="flex h-screen w-80 flex-col border-l bg-card">
@@ -21,28 +34,81 @@ export function JarvisSidebar({ open, onClose }: JarvisSidebarProps) {
             <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
           <span className="text-sm font-semibold">Jarvis</span>
+          {insights && insights.length > 0 && (
+            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              {insights.length}
+            </span>
+          )}
         </div>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
-          <X className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={() => generateInsights.mutate()}
+            disabled={generateInsights.isPending}
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", generateInsights.isPending && "animate-spin")} />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
-      {/* Content — placeholder for Phase 3 */}
-      <ScrollArea className="flex-1 p-4">
-        <div className="space-y-4">
-          <div className="rounded-lg border border-dashed p-4 text-center">
-            <Sparkles className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">
-              Jarvis intelligence coming soon.
-            </p>
+      {/* Content */}
+      <ScrollArea className="flex-1 p-3">
+        {isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-20 w-full rounded-lg" />
+            ))}
+          </div>
+        ) : !insights || insights.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Sparkles className="mb-3 h-8 w-8 text-muted-foreground/30" />
+            <p className="text-sm font-medium text-muted-foreground">All clear</p>
             <p className="mt-1 text-xs text-muted-foreground/60">
-              Proactive insights, quick actions, and workflows will appear here.
+              No issues detected. Click refresh to run a new analysis.
             </p>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-4">
+            {criticalInsights.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-destructive">
+                  Critical ({criticalInsights.length})
+                </p>
+                {criticalInsights.map((insight) => (
+                  <InsightCard key={insight.id} insight={insight} />
+                ))}
+              </div>
+            )}
+            {warningInsights.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-warning">
+                  Warnings ({warningInsights.length})
+                </p>
+                {warningInsights.map((insight) => (
+                  <InsightCard key={insight.id} insight={insight} />
+                ))}
+              </div>
+            )}
+            {infoInsights.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Info ({infoInsights.length})
+                </p>
+                {infoInsights.map((insight) => (
+                  <InsightCard key={insight.id} insight={insight} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </ScrollArea>
 
-      {/* Input — placeholder for natural language commands */}
+      {/* Input — placeholder for Phase 4 workflows */}
       <div className="border-t p-3">
         <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2">
           <input
@@ -52,6 +118,9 @@ export function JarvisSidebar({ open, onClose }: JarvisSidebarProps) {
             disabled
           />
         </div>
+        <p className="mt-1 text-center text-[10px] text-muted-foreground/40">
+          Natural language commands coming in Phase 4
+        </p>
       </div>
     </aside>
   );
