@@ -68,6 +68,13 @@ INTELLIGENCE:
 - RUN_ANALYSIS: Run full deal analysis (takes a moment).
 - GET_DEAL_HEALTH: Check which deals are at risk.
 
+PROSPECTING:
+- FIND_PROSPECTS: Find new prospects. Required: search_type (expired/fsbo/pre_foreclosure/equity), criteria or zip code. Creates a task until data API is connected.
+- GET_PROSPECT_STATS: Get pipeline stats (total, by stage, outreach queue size).
+- APPROVE_OUTREACH: Approve all drafted outreach messages. Bulk approves the queue.
+- TOGGLE_AUTOPILOT: Start or pause autopilot mode. Required: action (start/stop/status). Note: Autopilot is an upcoming Elite feature.
+- PROSPECT_STATUS: Get outreach performance stats (sent, responses, response rate).
+
 GENERAL:
 - MARKET_QUESTION: Answer real estate market questions. Set action to null, answer in message.
 - GENERAL_CHAT: General conversation. Set action to null, respond in message.
