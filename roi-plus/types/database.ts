@@ -550,21 +550,129 @@ export interface Database {
       };
       integrations: {
         Relationships: [];
-        Row: Record<string, unknown>;
-        Insert: Record<string, unknown>;
-        Update: Record<string, unknown>;
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          provider: string;
+          type: "email" | "crm" | "calendar" | "sms" | "data";
+          credentials: Json | null;
+          status: "connected" | "error" | "disconnected" | "syncing";
+          last_sync_at: string | null;
+          sync_health: "healthy" | "degraded" | "failed" | null;
+          config: Json | null;
+          error_detail: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          provider: string;
+          type: "email" | "crm" | "calendar" | "sms" | "data";
+          credentials?: Json | null;
+          status?: "connected" | "error" | "disconnected" | "syncing";
+          last_sync_at?: string | null;
+          sync_health?: "healthy" | "degraded" | "failed" | null;
+          config?: Json | null;
+          error_detail?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          provider?: string;
+          type?: "email" | "crm" | "calendar" | "sms" | "data";
+          credentials?: Json | null;
+          status?: "connected" | "error" | "disconnected" | "syncing";
+          last_sync_at?: string | null;
+          sync_health?: "healthy" | "degraded" | "failed" | null;
+          config?: Json | null;
+          error_detail?: string | null;
+          updated_at?: string;
+        };
       };
       sync_log: {
         Relationships: [];
-        Row: Record<string, unknown>;
-        Insert: Record<string, unknown>;
-        Update: Record<string, unknown>;
+        Row: {
+          id: string;
+          integration_id: string;
+          direction: "inbound" | "outbound";
+          entity_type: string;
+          records_processed: number;
+          records_created: number;
+          records_updated: number;
+          errors: number;
+          started_at: string;
+          completed_at: string | null;
+          error_details: Json | null;
+        };
+        Insert: {
+          id?: string;
+          integration_id: string;
+          direction: "inbound" | "outbound";
+          entity_type: string;
+          records_processed?: number;
+          records_created?: number;
+          records_updated?: number;
+          errors?: number;
+          started_at?: string;
+          completed_at?: string | null;
+          error_details?: Json | null;
+        };
+        Update: {
+          records_processed?: number;
+          records_created?: number;
+          records_updated?: number;
+          errors?: number;
+          completed_at?: string | null;
+          error_details?: Json | null;
+        };
       };
       emails: {
         Relationships: [];
-        Row: Record<string, unknown>;
-        Insert: Record<string, unknown>;
-        Update: Record<string, unknown>;
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          contact_id: string | null;
+          deal_id: string | null;
+          direction: "inbound" | "outbound";
+          from_address: string;
+          to_address: string;
+          subject: string | null;
+          body_preview: string | null;
+          body_html: string | null;
+          thread_id: string | null;
+          status: "received" | "draft" | "pending_approval" | "sent" | "failed";
+          source: "gmail" | "outlook" | "jarvis_draft";
+          opened_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          contact_id?: string | null;
+          deal_id?: string | null;
+          direction: "inbound" | "outbound";
+          from_address: string;
+          to_address: string;
+          subject?: string | null;
+          body_preview?: string | null;
+          body_html?: string | null;
+          thread_id?: string | null;
+          status?: "received" | "draft" | "pending_approval" | "sent" | "failed";
+          source?: "gmail" | "outlook" | "jarvis_draft";
+          opened_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          contact_id?: string | null;
+          deal_id?: string | null;
+          status?: "received" | "draft" | "pending_approval" | "sent" | "failed";
+          opened_at?: string | null;
+        };
       };
     };
     Views: {};
