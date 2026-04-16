@@ -85,6 +85,435 @@ export interface Database {
           updated_at?: string;
         };
       };
+      contacts: {
+        Row: {
+          id: string;
+          organization_id: string;
+          first_name: string;
+          last_name: string | null;
+          email: string | null;
+          phone: string | null;
+          type: "lead" | "client" | "past_client" | "sphere" | "vendor";
+          source:
+            | "zillow"
+            | "realtor"
+            | "sphere"
+            | "referral"
+            | "fsbo"
+            | "expired"
+            | "manual"
+            | "other"
+            | null;
+          lead_score: number | null;
+          stage:
+            | "new"
+            | "hot"
+            | "warm"
+            | "nurture"
+            | "archive"
+            | "client"
+            | "past_client";
+          tags: string[];
+          ai_summary: string | null;
+          last_contacted_at: string | null;
+          next_follow_up_at: string | null;
+          external_crm_id: string | null;
+          external_crm_source: string | null;
+          metadata: Json | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          first_name: string;
+          last_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          type?: "lead" | "client" | "past_client" | "sphere" | "vendor";
+          source?:
+            | "zillow"
+            | "realtor"
+            | "sphere"
+            | "referral"
+            | "fsbo"
+            | "expired"
+            | "manual"
+            | "other"
+            | null;
+          lead_score?: number | null;
+          stage?:
+            | "new"
+            | "hot"
+            | "warm"
+            | "nurture"
+            | "archive"
+            | "client"
+            | "past_client";
+          tags?: string[];
+          ai_summary?: string | null;
+          last_contacted_at?: string | null;
+          next_follow_up_at?: string | null;
+          external_crm_id?: string | null;
+          external_crm_source?: string | null;
+          metadata?: Json | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          first_name?: string;
+          last_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          type?: "lead" | "client" | "past_client" | "sphere" | "vendor";
+          source?:
+            | "zillow"
+            | "realtor"
+            | "sphere"
+            | "referral"
+            | "fsbo"
+            | "expired"
+            | "manual"
+            | "other"
+            | null;
+          lead_score?: number | null;
+          stage?:
+            | "new"
+            | "hot"
+            | "warm"
+            | "nurture"
+            | "archive"
+            | "client"
+            | "past_client";
+          tags?: string[];
+          ai_summary?: string | null;
+          last_contacted_at?: string | null;
+          next_follow_up_at?: string | null;
+          external_crm_id?: string | null;
+          external_crm_source?: string | null;
+          metadata?: Json | null;
+          updated_at?: string;
+        };
+      };
+      deals: {
+        Row: {
+          id: string;
+          organization_id: string;
+          agent_id: string;
+          type: "buyer" | "seller" | "dual";
+          status: "active" | "pending" | "closed" | "fallen_through" | "archived";
+          property_address: string;
+          city: string | null;
+          state: string | null;
+          zip: string | null;
+          contract_price: number | null;
+          earnest_money: number | null;
+          option_fee: number | null;
+          contract_date: string | null;
+          projected_close_date: string | null;
+          actual_close_date: string | null;
+          health_score: number | null;
+          client_contact_id: string | null;
+          client_portal_slug: string | null;
+          parsed_contract_data: Json | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          agent_id: string;
+          type?: "buyer" | "seller" | "dual";
+          status?: "active" | "pending" | "closed" | "fallen_through" | "archived";
+          property_address: string;
+          city?: string | null;
+          state?: string | null;
+          zip?: string | null;
+          contract_price?: number | null;
+          earnest_money?: number | null;
+          option_fee?: number | null;
+          contract_date?: string | null;
+          projected_close_date?: string | null;
+          actual_close_date?: string | null;
+          health_score?: number | null;
+          client_contact_id?: string | null;
+          client_portal_slug?: string | null;
+          parsed_contract_data?: Json | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          agent_id?: string;
+          type?: "buyer" | "seller" | "dual";
+          status?: "active" | "pending" | "closed" | "fallen_through" | "archived";
+          property_address?: string;
+          city?: string | null;
+          state?: string | null;
+          zip?: string | null;
+          contract_price?: number | null;
+          earnest_money?: number | null;
+          option_fee?: number | null;
+          contract_date?: string | null;
+          projected_close_date?: string | null;
+          actual_close_date?: string | null;
+          health_score?: number | null;
+          client_contact_id?: string | null;
+          client_portal_slug?: string | null;
+          parsed_contract_data?: Json | null;
+          updated_at?: string;
+        };
+      };
+      deal_milestones: {
+        Row: {
+          id: string;
+          deal_id: string;
+          name: string;
+          label: string;
+          milestone_date: string | null;
+          completed_at: string | null;
+          status: "upcoming" | "complete" | "overdue" | "at_risk";
+          calendar_synced: boolean;
+          calendar_event_id: string | null;
+          reminder_config: Json | null;
+          notes: string | null;
+          is_custom: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          deal_id: string;
+          name: string;
+          label: string;
+          milestone_date?: string | null;
+          completed_at?: string | null;
+          status?: "upcoming" | "complete" | "overdue" | "at_risk";
+          calendar_synced?: boolean;
+          calendar_event_id?: string | null;
+          reminder_config?: Json | null;
+          notes?: string | null;
+          is_custom?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          deal_id?: string;
+          name?: string;
+          label?: string;
+          milestone_date?: string | null;
+          completed_at?: string | null;
+          status?: "upcoming" | "complete" | "overdue" | "at_risk";
+          calendar_synced?: boolean;
+          calendar_event_id?: string | null;
+          reminder_config?: Json | null;
+          notes?: string | null;
+          is_custom?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+        };
+      };
+      deal_stakeholders: {
+        Row: {
+          id: string;
+          deal_id: string;
+          role:
+            | "buyer"
+            | "seller"
+            | "buyer_agent"
+            | "seller_agent"
+            | "lender"
+            | "title"
+            | "inspector"
+            | "appraiser"
+            | "attorney"
+            | "other";
+          name: string;
+          email: string | null;
+          phone: string | null;
+          company: string | null;
+          last_activity_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          deal_id: string;
+          role:
+            | "buyer"
+            | "seller"
+            | "buyer_agent"
+            | "seller_agent"
+            | "lender"
+            | "title"
+            | "inspector"
+            | "appraiser"
+            | "attorney"
+            | "other";
+          name: string;
+          email?: string | null;
+          phone?: string | null;
+          company?: string | null;
+          last_activity_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          deal_id?: string;
+          role?:
+            | "buyer"
+            | "seller"
+            | "buyer_agent"
+            | "seller_agent"
+            | "lender"
+            | "title"
+            | "inspector"
+            | "appraiser"
+            | "attorney"
+            | "other";
+          name?: string;
+          email?: string | null;
+          phone?: string | null;
+          company?: string | null;
+          last_activity_at?: string | null;
+        };
+      };
+      activities: {
+        Row: {
+          id: string;
+          organization_id: string;
+          entity_type: "deal" | "contact";
+          entity_id: string;
+          activity_type:
+            | "note"
+            | "email"
+            | "text"
+            | "call"
+            | "milestone_update"
+            | "jarvis_alert"
+            | "document_upload"
+            | "status_change";
+          content: string | null;
+          author_type: "user" | "jarvis" | "system";
+          author_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          entity_type: "deal" | "contact";
+          entity_id: string;
+          activity_type:
+            | "note"
+            | "email"
+            | "text"
+            | "call"
+            | "milestone_update"
+            | "jarvis_alert"
+            | "document_upload"
+            | "status_change";
+          content?: string | null;
+          author_type?: "user" | "jarvis" | "system";
+          author_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          entity_type?: "deal" | "contact";
+          entity_id?: string;
+          activity_type?:
+            | "note"
+            | "email"
+            | "text"
+            | "call"
+            | "milestone_update"
+            | "jarvis_alert"
+            | "document_upload"
+            | "status_change";
+          content?: string | null;
+          author_type?: "user" | "jarvis" | "system";
+          author_id?: string | null;
+        };
+      };
+      tasks: {
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          title: string;
+          description: string | null;
+          source: "manual" | "jarvis" | "workflow";
+          related_entity_type: string | null;
+          related_entity_id: string | null;
+          status: "pending" | "completed" | "dismissed";
+          due_date: string | null;
+          completed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          title: string;
+          description?: string | null;
+          source?: "manual" | "jarvis" | "workflow";
+          related_entity_type?: string | null;
+          related_entity_id?: string | null;
+          status?: "pending" | "completed" | "dismissed";
+          due_date?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          user_id?: string;
+          title?: string;
+          description?: string | null;
+          source?: "manual" | "jarvis" | "workflow";
+          related_entity_type?: string | null;
+          related_entity_id?: string | null;
+          status?: "pending" | "completed" | "dismissed";
+          due_date?: string | null;
+          completed_at?: string | null;
+        };
+      };
+      /* Phase 3+ stub tables */
+      jarvis_insights: {
+        Row: Record<string, unknown>;
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+      };
+      workflows: {
+        Row: Record<string, unknown>;
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+      };
+      workflow_runs: {
+        Row: Record<string, unknown>;
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+      };
+      message_queue: {
+        Row: Record<string, unknown>;
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+      };
+      integrations: {
+        Row: Record<string, unknown>;
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+      };
+      sync_log: {
+        Row: Record<string, unknown>;
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+      };
+      emails: {
+        Row: Record<string, unknown>;
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+      };
     };
     Views: {};
     Functions: {};
