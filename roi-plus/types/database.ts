@@ -10,6 +10,7 @@ export interface Database {
   public: {
     Tables: {
       users: {
+        Relationships: [];
         Row: {
           id: string;
           email: string;
@@ -56,6 +57,7 @@ export interface Database {
         };
       };
       organizations: {
+        Relationships: [];
         Row: {
           id: string;
           name: string;
@@ -86,6 +88,7 @@ export interface Database {
         };
       };
       contacts: {
+        Relationships: [];
         Row: {
           id: string;
           organization_id: string;
@@ -197,6 +200,7 @@ export interface Database {
         };
       };
       deals: {
+        Relationships: [];
         Row: {
           id: string;
           organization_id: string;
@@ -266,6 +270,7 @@ export interface Database {
         };
       };
       deal_milestones: {
+        Relationships: [];
         Row: {
           id: string;
           deal_id: string;
@@ -317,6 +322,7 @@ export interface Database {
         };
       };
       deal_stakeholders: {
+        Relationships: [];
         Row: {
           id: string;
           deal_id: string;
@@ -380,6 +386,7 @@ export interface Database {
         };
       };
       activities: {
+        Relationships: [];
         Row: {
           id: string;
           organization_id: string;
@@ -437,6 +444,7 @@ export interface Database {
         };
       };
       tasks: {
+        Relationships: [];
         Row: {
           id: string;
           organization_id: string;
@@ -480,36 +488,43 @@ export interface Database {
       };
       /* Phase 3+ stub tables */
       jarvis_insights: {
+        Relationships: [];
         Row: Record<string, unknown>;
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
       };
       workflows: {
+        Relationships: [];
         Row: Record<string, unknown>;
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
       };
       workflow_runs: {
+        Relationships: [];
         Row: Record<string, unknown>;
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
       };
       message_queue: {
+        Relationships: [];
         Row: Record<string, unknown>;
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
       };
       integrations: {
+        Relationships: [];
         Row: Record<string, unknown>;
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
       };
       sync_log: {
+        Relationships: [];
         Row: Record<string, unknown>;
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
       };
       emails: {
+        Relationships: [];
         Row: Record<string, unknown>;
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
