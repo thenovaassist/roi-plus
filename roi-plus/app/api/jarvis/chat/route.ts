@@ -30,12 +30,24 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Determine model based on user intent
+    const lastUserMsg = messages[messages.length - 1]?.content?.toLowerCase() ?? "";
+    const readOnlyKeywords = ["what", "how many", "status", "show", "list", "find", "search", "check", "any", "pipeline", "health"];
+    const isReadOnly = readOnlyKeywords.some((kw: string) => lastUserMsg.includes(kw));
+    const model = isReadOnly ? "claude-haiku-4-5-20251001" : "claude-sonnet-4-20250514";
+
     // Call Claude
     const anthropic = getAnthropicClient();
     const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
+      model,
       max_tokens: 1024,
-      system: getVoiceSystemPrompt(),
+      system: [
+        {
+          type: "text" as const,
+          text: getVoiceSystemPrompt(),
+          cache_control: { type: "ephemeral" as const },
+        },
+      ],
       messages: messages.map((m: { role: string; content: string }) => ({
         role: m.role as "user" | "assistant",
         content: m.content,

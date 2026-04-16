@@ -15,21 +15,67 @@ export async function buildDealContexts(organizationId: string): Promise<DealCon
 
   if (dealsError || !deals) return [];
 
+  // Filter deals to reduce token usage: only process deals that need attention
+  const fourteenDaysFromNow = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  // Pre-fetch milestones for all deals to enable milestone-based filtering
+  const allDealIds = deals.map((d) => d.id);
+  const { data: allMilestones } = await supabase
+    .from("deal_milestones")
+    .select("deal_id, status, milestone_date")
+    .in("deal_id", allDealIds.length > 0 ? allDealIds : ["none"]);
+
+  const milestoneLookup = new Map<string, typeof allMilestones>();
+  for (const m of allMilestones ?? []) {
+    const existing = milestoneLookup.get(m.deal_id) ?? [];
+    existing.push(m);
+    milestoneLookup.set(m.deal_id, existing);
+  }
+
+  let filteredDeals = deals.filter((deal) => {
+    // Low health score
+    if ((deal.health_score ?? 100) < 80) return true;
+    // Updated in last 7 days
+    if (deal.updated_at && new Date(deal.updated_at) > sevenDaysAgo) return true;
+    // Check milestones: due within 14 days or overdue
+    const dealMilestones = milestoneLookup.get(deal.id) ?? [];
+    for (const m of dealMilestones) {
+      if (!m.milestone_date) continue;
+      const mDate = new Date(m.milestone_date);
+      // Overdue milestone (not complete and date is past)
+      if (m.status !== "complete" && mDate < now) return true;
+      // Milestone due within 14 days
+      if (m.status !== "complete" && mDate >= now && mDate <= fourteenDaysFromNow) return true;
+    }
+    return false;
+  });
+
+  // If nothing matched, fall back to 10 most recently updated deals
+  if (filteredDeals.length === 0) {
+    filteredDeals = [...deals]
+      .sort((a, b) => new Date(b.updated_at ?? 0).getTime() - new Date(a.updated_at ?? 0).getTime())
+      .slice(0, 10);
+  }
+
+  // Batch fetch all client contacts (fixes N+1 query)
+  const clientIds = filteredDeals
+    .map((d) => d.client_contact_id)
+    .filter((id): id is string => id !== null && id !== undefined);
+
+  const { data: contacts } = await supabase
+    .from("contacts")
+    .select("id, first_name, last_name")
+    .in("id", clientIds.length > 0 ? clientIds : ["none"]);
+
+  const contactMap = new Map(
+    (contacts ?? []).map((c) => [c.id, `${c.first_name} ${c.last_name ?? ""}`.trim()])
+  );
+
   const contexts: DealContext[] = [];
 
-  for (const deal of deals) {
-    // Fetch client name
-    let clientName = "Unknown Client";
-    if (deal.client_contact_id) {
-      const { data: contact } = await supabase
-        .from("contacts")
-        .select("first_name, last_name")
-        .eq("id", deal.client_contact_id)
-        .single();
-      if (contact) {
-        clientName = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
-      }
-    }
+  for (const deal of filteredDeals) {
+    const clientName = (deal.client_contact_id ? contactMap.get(deal.client_contact_id) : undefined) ?? "Unknown Client";
 
     // Fetch milestones
     const { data: milestones } = await supabase

@@ -21,6 +21,27 @@ export async function POST() {
     return NextResponse.json({ error: "No organization found" }, { status: 400 });
   }
 
+  // Check for recent generation (rate limit: 1 per 2 minutes)
+  const { data: recentInsights } = await supabase
+    .from("jarvis_insights")
+    .select("created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (recentInsights && recentInsights.length > 0) {
+    const lastGenerated = new Date(recentInsights[0].created_at);
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
+    if (lastGenerated > twoMinutesAgo) {
+      return NextResponse.json({
+        insights_generated: 0,
+        model: "rate_limited",
+        tokens_used: 0,
+        message: "Insights were generated recently. Try again in a couple minutes.",
+      });
+    }
+  }
+
   const result = await generateInsights(user.id, profile.organization_id);
 
   return NextResponse.json({
