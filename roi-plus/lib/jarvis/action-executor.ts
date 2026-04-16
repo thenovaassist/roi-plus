@@ -1,4 +1,5 @@
 import type { ActionHandler, ActionContext, ActionResult } from "@/lib/jarvis/action-types";
+import { registerMessagingHandlers } from "@/lib/jarvis/handlers/messaging-handlers";
 
 const actionRegistry: Record<string, ActionHandler> = {};
 
@@ -34,3 +35,5 @@ export async function executeAction(
     };
   }
 }
+
+registerMessagingHandlers();

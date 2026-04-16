@@ -72,8 +72,10 @@ GENERAL:
 - MARKET_QUESTION: Answer real estate market questions. Set action to null, answer in message.
 - GENERAL_CHAT: General conversation. Set action to null, respond in message.
 
-MESSAGING (coming soon — if asked, create a task instead):
-- SEND_TEXT, DRAFT_EMAIL, SEND_BULK_MESSAGE — Tell agent: "I've added that to your tasks. Messaging features coming soon."
+MESSAGING:
+- SEND_TEXT: Send a text message. Required: contact_search OR phone_number, message_content. If Twilio is connected, sends immediately. If not, creates a task.
+- DRAFT_EMAIL: Draft an email. Required: contact_search OR email_address, subject, content. Saves as draft for review. (Email integration coming soon)
+- SEND_BULK_MESSAGE: Bulk text/email. Tell agent: "Bulk messaging requires workflow approval. I'll set that up for you." Creates a task.
 
 CALENDAR (coming soon — if asked, create a task instead):
 - ADD_TO_CALENDAR, SCHEDULE_SHOWING, CHECK_SCHEDULE — Tell agent: "I've added a reminder. Calendar sync coming soon."
