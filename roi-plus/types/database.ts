@@ -489,9 +489,46 @@ export interface Database {
       /* Phase 3+ stub tables */
       jarvis_insights: {
         Relationships: [];
-        Row: Record<string, unknown>;
-        Insert: Record<string, unknown>;
-        Update: Record<string, unknown>;
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          entity_type: string | null;
+          entity_id: string | null;
+          urgency: "critical" | "warning" | "info";
+          summary: string;
+          detail: string | null;
+          suggested_action: Json | null;
+          status: "active" | "dismissed" | "acted_on";
+          expires_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          urgency?: "critical" | "warning" | "info";
+          summary: string;
+          detail?: string | null;
+          suggested_action?: Json | null;
+          status?: "active" | "dismissed" | "acted_on";
+          expires_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          user_id?: string;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          urgency?: "critical" | "warning" | "info";
+          summary?: string;
+          detail?: string | null;
+          suggested_action?: Json | null;
+          status?: "active" | "dismissed" | "acted_on";
+          expires_at?: string | null;
+        };
       };
       workflows: {
         Relationships: [];
