@@ -35,7 +35,7 @@ export function DealForm() {
 
     createDeal.mutate(result.data, {
       onSuccess: (deal) => {
-        router.push(`/deals/${deal.id}`);
+        router.push(`/deals/${deal.id}/dates`);
       },
     });
   }
@@ -59,6 +59,35 @@ export function DealForm() {
                 {type}
               </Button>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Client</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="client-first">First Name *</Label>
+              <Input
+                id="client-first"
+                placeholder="John"
+                value={formData.client_first_name ?? ""}
+                onChange={(e) => updateField("client_first_name", e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="client-last">Last Name</Label>
+              <Input
+                id="client-last"
+                placeholder="Smith"
+                value={formData.client_last_name ?? ""}
+                onChange={(e) => updateField("client_last_name", e.target.value)}
+              />
+            </div>
           </div>
         </CardContent>
       </Card>

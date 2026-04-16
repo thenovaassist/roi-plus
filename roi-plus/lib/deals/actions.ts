@@ -8,10 +8,33 @@ function generateSlug(): string {
 
 export async function createDeal(input: CreateDealInput, agentId: string, organizationId: string) {
   const supabase = createClient();
+
+  // Auto-create a contact if client name is provided
+  let clientContactId: string | undefined;
+  if (input.client_first_name) {
+    const { data: contact, error: contactError } = await supabase
+      .from("contacts")
+      .insert({
+        organization_id: organizationId,
+        first_name: input.client_first_name,
+        last_name: input.client_last_name || null,
+        type: "client",
+        stage: "client",
+        source: "manual",
+      })
+      .select()
+      .single();
+    if (contactError) throw contactError;
+    clientContactId = contact.id;
+  }
+
+  const { client_first_name, client_last_name, ...dealInput } = input;
+
   const { data: deal, error: dealError } = await supabase
     .from("deals")
     .insert({
-      ...input,
+      ...dealInput,
+      client_contact_id: clientContactId,
       agent_id: agentId,
       organization_id: organizationId,
       client_portal_slug: generateSlug(),

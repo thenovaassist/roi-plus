@@ -15,9 +15,11 @@ export const createDealSchema = z.object({
   contract_date: z.string().optional(),
   projected_close_date: z.string().optional(),
   client_contact_id: z.string().uuid().optional(),
+  client_first_name: z.string().min(1, "Client first name is required"),
+  client_last_name: z.string().optional(),
 });
 
-export const updateDealSchema = createDealSchema.partial().extend({
+export const updateDealSchema = createDealSchema.omit({ client_first_name: true, client_last_name: true }).partial().extend({
   status: dealStatusEnum.optional(),
 });
 

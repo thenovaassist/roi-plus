@@ -44,8 +44,8 @@ export function DealDetailHeader({ deal }: DealDetailHeaderProps) {
           )}
         </div>
         {deal.client && (
-          <p className="text-sm text-muted-foreground">
-            Client: {deal.client.first_name} {deal.client.last_name ?? ""}
+          <p className="mt-1 text-base font-medium text-foreground">
+            {deal.client.first_name} {deal.client.last_name ?? ""}
           </p>
         )}
       </div>
