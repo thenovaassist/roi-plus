@@ -923,6 +923,57 @@ export interface Database {
           sent_at?: string | null;
         };
       };
+      listing_content: {
+        Relationships: [];
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          deal_id: string | null;
+          property_address: string;
+          property_data: Json;
+          mls_description: string | null;
+          instagram_caption: string | null;
+          facebook_post: string | null;
+          tiktok_script: string | null;
+          email_campaign: string | null;
+          flyer_copy: string | null;
+          followup_sequence: string | null;
+          tour_script: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          deal_id?: string | null;
+          property_address: string;
+          property_data: Json;
+          mls_description?: string | null;
+          instagram_caption?: string | null;
+          facebook_post?: string | null;
+          tiktok_script?: string | null;
+          email_campaign?: string | null;
+          flyer_copy?: string | null;
+          followup_sequence?: string | null;
+          tour_script?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          property_data?: Json;
+          mls_description?: string | null;
+          instagram_caption?: string | null;
+          facebook_post?: string | null;
+          tiktok_script?: string | null;
+          email_campaign?: string | null;
+          flyer_copy?: string | null;
+          followup_sequence?: string | null;
+          tour_script?: string | null;
+          updated_at?: string;
+        };
+      };
     };
     Views: {};
     Functions: {};
