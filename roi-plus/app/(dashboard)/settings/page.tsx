@@ -5,6 +5,7 @@ import { ProfileForm } from "@/components/modules/settings/profile-form";
 import { BrandingForm } from "@/components/modules/settings/branding-form";
 import { IntegrationList } from "@/components/modules/settings/integration-list";
 import { CsvImport } from "@/components/modules/settings/csv-import";
+import { MarketList } from "@/components/modules/markets/market-list";
 
 export default function SettingsPage() {
   return (
@@ -16,6 +17,7 @@ export default function SettingsPage() {
             <BrandingForm />
           </div>
         ),
+        markets: <MarketList />,
         integrations: (
           <div className="space-y-8">
             <IntegrationList />

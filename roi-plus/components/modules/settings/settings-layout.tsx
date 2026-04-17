@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { User, Plug, Sliders } from "lucide-react";
+import { User, Plug, Sliders, MapPin } from "lucide-react";
 
 const tabs = [
   { id: "profile", label: "Profile", icon: User },
+  { id: "markets", label: "Markets", icon: MapPin },
   { id: "integrations", label: "Integrations", icon: Plug },
   { id: "preferences", label: "Preferences", icon: Sliders },
 ] as const;
