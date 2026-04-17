@@ -792,6 +792,107 @@ export interface Database {
           updated_at?: string;
         };
       };
+      roleplay_scenarios: {
+        Relationships: [];
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          scenario_type: "listing" | "buyer" | "wholesaling" | "prospecting" | "difficult";
+          difficulty: "beginner" | "intermediate" | "advanced";
+          focus_areas: string[];
+          tags: string[];
+          persona_name: string;
+          persona_backstory: string;
+          persona_instructions: string;
+          property_context: string | null;
+          success_criteria: string;
+          estimated_minutes: number;
+          sort_order: number;
+        };
+        Insert: {
+          id: string;
+          title: string;
+          description: string;
+          scenario_type: "listing" | "buyer" | "wholesaling" | "prospecting" | "difficult";
+          difficulty: "beginner" | "intermediate" | "advanced";
+          focus_areas: string[];
+          tags?: string[];
+          persona_name: string;
+          persona_backstory: string;
+          persona_instructions: string;
+          property_context?: string | null;
+          success_criteria: string;
+          estimated_minutes?: number;
+          sort_order?: number;
+        };
+        Update: {
+          title?: string;
+          description?: string;
+          persona_instructions?: string;
+          sort_order?: number;
+        };
+      };
+      roleplay_sessions: {
+        Relationships: [];
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          scenario_id: string | null;
+          scenario_title: string;
+          scenario_type: string;
+          difficulty: string;
+          deal_id: string | null;
+          overall_stars: number;
+          connection_stars: number;
+          discovery_stars: number;
+          presentation_stars: number;
+          close_stars: number;
+          feedback_positive: string | null;
+          feedback_improve: string | null;
+          feedback_encourage: string | null;
+          top_moments: string[] | null;
+          transcript: string | null;
+          duration_seconds: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          scenario_id?: string | null;
+          scenario_title: string;
+          scenario_type: string;
+          difficulty: string;
+          deal_id?: string | null;
+          overall_stars?: number;
+          connection_stars?: number;
+          discovery_stars?: number;
+          presentation_stars?: number;
+          close_stars?: number;
+          feedback_positive?: string | null;
+          feedback_improve?: string | null;
+          feedback_encourage?: string | null;
+          top_moments?: string[] | null;
+          transcript?: string | null;
+          duration_seconds?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          overall_stars?: number;
+          connection_stars?: number;
+          discovery_stars?: number;
+          presentation_stars?: number;
+          close_stars?: number;
+          feedback_positive?: string | null;
+          feedback_improve?: string | null;
+          feedback_encourage?: string | null;
+          top_moments?: string[] | null;
+          transcript?: string | null;
+          duration_seconds?: number | null;
+        };
+      };
       prospect_outreach: {
         Relationships: [];
         Row: {
