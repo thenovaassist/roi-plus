@@ -153,6 +153,7 @@ function VoiceSession({ scenario }: RoleplaySessionProps) {
       // The roleplay context is sent via sendContextualUpdate after connection.
       await startSession({
         agentId: ROLEPLAY_AGENT_ID,
+        connectionType: "websocket",
         overrides: {
           tts: {
             voiceId,

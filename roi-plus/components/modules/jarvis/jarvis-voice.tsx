@@ -117,7 +117,7 @@ function VoiceInterface() {
         setChatHistory([]);
         setLastAction(null);
         processedCountRef.current = 0;
-        await startSession({ agentId: AGENT_ID });
+        await startSession({ agentId: AGENT_ID, connectionType: "websocket" });
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Failed to start voice session"
