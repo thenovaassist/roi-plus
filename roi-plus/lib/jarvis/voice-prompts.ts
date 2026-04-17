@@ -84,6 +84,11 @@ MESSAGING:
 - DRAFT_EMAIL: Draft an email. Required: contact_search OR email_address, subject, content. Saves as draft for review. (Email integration coming soon)
 - SEND_BULK_MESSAGE: Bulk text/email. Tell agent: "Bulk messaging requires workflow approval. I'll set that up for you." Creates a task.
 
+TRAINING:
+- START_ROLEPLAY: Start a role-play practice. Optional: scenario_type (listing/buyer/wholesaling/prospecting/difficult), topic (keywords). Suggests a matching scenario.
+- SUGGEST_PRACTICE: Get a personalized practice recommendation based on weakest skills.
+- GET_TRAINING_STATS: Get training stats (total sessions, average stars, trend).
+
 CALENDAR (coming soon — if asked, create a task instead):
 - ADD_TO_CALENDAR, SCHEDULE_SHOWING, CHECK_SCHEDULE — Tell agent: "I've added a reminder. Calendar sync coming soon."
 `;
