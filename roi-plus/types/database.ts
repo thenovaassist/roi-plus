@@ -486,6 +486,199 @@ export interface Database {
           completed_at?: string | null;
         };
       };
+      contract_templates: {
+        Relationships: [];
+        Row: {
+          id: string;
+          title: string;
+          trec_number: string | null;
+          category: "contract" | "addendum" | "notice";
+          version: string;
+          sections: Json;
+          default_values: Json;
+          auto_attach_rules: Json;
+          sort_order: number;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          title: string;
+          trec_number?: string | null;
+          category: "contract" | "addendum" | "notice";
+          version?: string;
+          sections?: Json;
+          default_values?: Json;
+          auto_attach_rules?: Json;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          title?: string;
+          trec_number?: string | null;
+          category?: "contract" | "addendum" | "notice";
+          version?: string;
+          sections?: Json;
+          default_values?: Json;
+          auto_attach_rules?: Json;
+          sort_order?: number;
+          is_active?: boolean;
+        };
+      };
+      contract_documents: {
+        Relationships: [];
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          deal_id: string | null;
+          template_id: string;
+          title: string;
+          status:
+            | "draft"
+            | "sent"
+            | "partially_signed"
+            | "executed"
+            | "cancelled"
+            | "expired";
+          field_values: Json;
+          attached_addenda: string[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          deal_id?: string | null;
+          template_id: string;
+          title: string;
+          status?:
+            | "draft"
+            | "sent"
+            | "partially_signed"
+            | "executed"
+            | "cancelled"
+            | "expired";
+          field_values?: Json;
+          attached_addenda?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          user_id?: string;
+          deal_id?: string | null;
+          template_id?: string;
+          title?: string;
+          status?:
+            | "draft"
+            | "sent"
+            | "partially_signed"
+            | "executed"
+            | "cancelled"
+            | "expired";
+          field_values?: Json;
+          attached_addenda?: string[];
+          updated_at?: string;
+        };
+      };
+      contract_signatures: {
+        Relationships: [];
+        Row: {
+          id: string;
+          contract_id: string;
+          signer_name: string;
+          signer_email: string;
+          signer_phone: string | null;
+          signer_role:
+            | "buyer"
+            | "seller"
+            | "buyer_agent"
+            | "seller_agent"
+            | "other";
+          signing_token: string;
+          token_expires_at: string;
+          signature_image_url: string | null;
+          initials_image_url: string | null;
+          signed_at: string | null;
+          ip_address: string | null;
+          user_agent: string | null;
+          status: "pending" | "viewed" | "signed" | "expired";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          contract_id: string;
+          signer_name: string;
+          signer_email: string;
+          signer_phone?: string | null;
+          signer_role:
+            | "buyer"
+            | "seller"
+            | "buyer_agent"
+            | "seller_agent"
+            | "other";
+          signing_token: string;
+          token_expires_at: string;
+          signature_image_url?: string | null;
+          initials_image_url?: string | null;
+          signed_at?: string | null;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          status?: "pending" | "viewed" | "signed" | "expired";
+          created_at?: string;
+        };
+        Update: {
+          signer_name?: string;
+          signer_email?: string;
+          signer_phone?: string | null;
+          signer_role?:
+            | "buyer"
+            | "seller"
+            | "buyer_agent"
+            | "seller_agent"
+            | "other";
+          signature_image_url?: string | null;
+          initials_image_url?: string | null;
+          signed_at?: string | null;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          status?: "pending" | "viewed" | "signed" | "expired";
+        };
+      };
+      contract_audit_log: {
+        Relationships: [];
+        Row: {
+          id: string;
+          contract_id: string;
+          signer_id: string | null;
+          action: string;
+          ip_address: string | null;
+          user_agent: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          contract_id: string;
+          signer_id?: string | null;
+          action: string;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          contract_id?: string;
+          signer_id?: string | null;
+          action?: string;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          metadata?: Json;
+        };
+      };
       /* Phase 3+ stub tables */
       jarvis_insights: {
         Relationships: [];
