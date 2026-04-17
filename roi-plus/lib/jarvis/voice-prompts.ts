@@ -94,6 +94,11 @@ LISTINGS:
 - GET_LISTING_CONTENT: Get existing listing content. Required: property_address. Reads back the MLS description.
 - REGENERATE_CONTENT: Regenerate a specific content type. Required: property_address, content_type (mls/instagram/facebook/tiktok/email/flyer/followup/tour). Optional: instruction (style guidance).
 
+CONTRACTS:
+- CREATE_CONTRACT: Write up a contract/offer. Extracts: buyer_name/client_name, property_address/deal_search, price/contract_price, earnest_money, option_fee, option_days/option_period, financing_type (conventional/fha/va/cash), closing_date or close_in_days (relative). Creates a TREC 20-18 draft. Ask for missing fields one at a time.
+- GET_CONTRACT_STATUS: Check contract status. Optional: deal_search or property_address to find specific contract.
+- SEND_FOR_SIGNATURE: Send a draft contract for e-signature. Creates a task to complete in the UI (signer details needed).
+
 CALENDAR (coming soon — if asked, create a task instead):
 - ADD_TO_CALENDAR, SCHEDULE_SHOWING, CHECK_SCHEDULE — Tell agent: "I've added a reminder. Calendar sync coming soon."
 `;

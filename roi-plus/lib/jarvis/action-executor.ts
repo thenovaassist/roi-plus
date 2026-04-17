@@ -44,3 +44,6 @@ registerMessagingHandlers();
 registerProspectHandlers();
 registerTrainingHandlers();
 registerListingHandlers();
+
+import { registerContractHandlers } from "@/lib/jarvis/handlers/contract-handlers";
+registerContractHandlers();
