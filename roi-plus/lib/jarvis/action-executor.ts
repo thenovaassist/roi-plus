@@ -38,7 +38,9 @@ export async function executeAction(
 }
 
 import { registerTrainingHandlers } from "@/lib/jarvis/handlers/training-handlers";
+import { registerListingHandlers } from "@/lib/jarvis/handlers/listing-handlers";
 
 registerMessagingHandlers();
 registerProspectHandlers();
 registerTrainingHandlers();
+registerListingHandlers();

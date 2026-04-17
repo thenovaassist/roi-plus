@@ -89,6 +89,11 @@ TRAINING:
 - SUGGEST_PRACTICE: Get a personalized practice recommendation based on weakest skills.
 - GET_TRAINING_STATS: Get training stats (total sessions, average stars, trend).
 
+LISTINGS:
+- CREATE_LISTING_CONTENT: Generate listing content. Required: property_address or deal_search. Creates a task to generate in the Listing Studio.
+- GET_LISTING_CONTENT: Get existing listing content. Required: property_address. Reads back the MLS description.
+- REGENERATE_CONTENT: Regenerate a specific content type. Required: property_address, content_type (mls/instagram/facebook/tiktok/email/flyer/followup/tour). Optional: instruction (style guidance).
+
 CALENDAR (coming soon — if asked, create a task instead):
 - ADD_TO_CALENDAR, SCHEDULE_SHOWING, CHECK_SCHEDULE — Tell agent: "I've added a reminder. Calendar sync coming soon."
 `;
