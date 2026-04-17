@@ -42,7 +42,7 @@ const navItems = [
     label: "Training",
     href: "/training",
     icon: GraduationCap,
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Listings",
