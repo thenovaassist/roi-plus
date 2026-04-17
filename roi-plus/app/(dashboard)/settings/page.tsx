@@ -2,6 +2,7 @@
 
 import { SettingsLayout } from "@/components/modules/settings/settings-layout";
 import { ProfileForm } from "@/components/modules/settings/profile-form";
+import { BrandingForm } from "@/components/modules/settings/branding-form";
 import { IntegrationList } from "@/components/modules/settings/integration-list";
 import { CsvImport } from "@/components/modules/settings/csv-import";
 
@@ -9,7 +10,12 @@ export default function SettingsPage() {
   return (
     <SettingsLayout>
       {{
-        profile: <ProfileForm />,
+        profile: (
+          <div className="space-y-6">
+            <ProfileForm />
+            <BrandingForm />
+          </div>
+        ),
         integrations: (
           <div className="space-y-8">
             <IntegrationList />
