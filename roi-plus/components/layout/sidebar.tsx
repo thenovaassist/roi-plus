@@ -48,7 +48,7 @@ const navItems = [
     label: "Listings",
     href: "/listings",
     icon: Image,
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Analytics",
