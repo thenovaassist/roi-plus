@@ -15,12 +15,22 @@ export async function POST(request: Request) {
   // Get user profile
   const { data: profile } = await supabase
     .from("users")
-    .select("organization_id")
+    .select("organization_id, preferences")
     .eq("id", user.id)
     .single();
 
   if (!profile?.organization_id) {
     return NextResponse.json({ error: "No organization" }, { status: 400 });
+  }
+
+  // Build market context for system prompt
+  const userPrefs = (profile?.preferences as Record<string, any>) ?? {};
+  const primaryMarketId = userPrefs.markets?.primary_market_id;
+  const primaryMarket = userPrefs.markets?.markets?.find((m: any) => m.id === primaryMarketId);
+
+  let marketContext = "";
+  if (primaryMarket?.profile) {
+    marketContext = `\n\nAGENT'S PRIMARY MARKET:\nThe agent works in ${primaryMarket.city}, ${primaryMarket.state}.\n${primaryMarket.profile.market_overview}\nMedian price: $${primaryMarket.profile.median_price.toLocaleString()}.\nKey buyer types: ${primaryMarket.profile.buyer_profiles.join(", ")}.\n${primaryMarket.custom_notes ? `Agent's notes: ${primaryMarket.custom_notes}` : ""}\nUse this market context in your responses.`;
   }
 
   // Parse request
@@ -44,7 +54,7 @@ export async function POST(request: Request) {
       system: [
         {
           type: "text" as const,
-          text: getVoiceSystemPrompt(),
+          text: getVoiceSystemPrompt() + marketContext,
           cache_control: { type: "ephemeral" as const },
         },
       ],
