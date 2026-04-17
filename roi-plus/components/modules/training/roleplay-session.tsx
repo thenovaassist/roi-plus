@@ -12,6 +12,7 @@ import { useCreateSession } from "@/hooks/use-training";
 import { Mic, MicOff, Loader2, Volume2, Square, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CoachingTips } from "./coaching-tips";
 
 const AGENT_ID =
   process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID ??
@@ -42,7 +43,8 @@ interface RoleplaySessionProps {
 }
 
 function VoiceSession({ scenario }: RoleplaySessionProps) {
-  const { startSession, endSession } = useConversationControls();
+  const { startSession, endSession, sendContextualUpdate } =
+    useConversationControls();
   const { status, message } = useConversationStatus();
   const { isSpeaking } = useConversationMode();
   const router = useRouter();
@@ -59,6 +61,9 @@ function VoiceSession({ scenario }: RoleplaySessionProps) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(0);
 
+  // Track whether we've sent the contextual update after connection
+  const contextSentRef = useRef(false);
+
   const isConnected = status === "connected";
   const isConnecting = status === "connecting";
 
@@ -73,6 +78,29 @@ function VoiceSession({ scenario }: RoleplaySessionProps) {
       ]);
     }
   }, [message]);
+
+  // Send roleplay context as a contextual update once connected
+  useEffect(() => {
+    if (isConnected && started && !contextSentRef.current) {
+      contextSentRef.current = true;
+
+      const roleplayContext = [
+        `ROLE-PLAY MODE: You are playing the character "${scenario.persona_name}" in a real estate training scenario.`,
+        `SCENARIO: ${scenario.title}`,
+        `YOUR CHARACTER: ${scenario.persona_backstory}`,
+        `HOW TO BEHAVE: ${scenario.persona_instructions}`,
+        scenario.property_context
+          ? `PROPERTY CONTEXT: ${scenario.property_context}`
+          : "",
+        `Stay in character the entire time. React naturally. Do NOT break character or mention that you are AI.`,
+        `Start by greeting as ${scenario.persona_name}.`,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      sendContextualUpdate(roleplayContext);
+    }
+  }, [isConnected, started, scenario, sendContextualUpdate]);
 
   // Timer effect
   useEffect(() => {
@@ -106,34 +134,14 @@ function VoiceSession({ scenario }: RoleplaySessionProps) {
       });
       setSessionId(session.id);
 
-      // Build context prompt for the ElevenLabs agent to receive
-      const roleplayContext = [
-        `ROLE-PLAY MODE: You are playing the character "${scenario.persona_name}" in a real estate training scenario.`,
-        `SCENARIO: ${scenario.title}`,
-        `YOUR CHARACTER: ${scenario.persona_backstory}`,
-        `HOW TO BEHAVE: ${scenario.persona_instructions}`,
-        scenario.property_context
-          ? `PROPERTY CONTEXT: ${scenario.property_context}`
-          : "",
-        `Stay in character the entire time. React naturally. Do NOT break character or mention that you are AI.`,
-      ]
-        .filter(Boolean)
-        .join("\n\n");
-
       setTranscript([]);
       startTimeRef.current = Date.now();
+      contextSentRef.current = false;
       setStarted(true);
-      await startSession({
-        agentId: AGENT_ID,
-        overrides: {
-          agent: {
-            prompt: {
-              prompt: roleplayContext,
-            },
-            firstMessage: `Hi, this is ${scenario.persona_name}.`,
-          },
-        },
-      });
+
+      // Connect to agent the same way jarvis-voice does — plain agentId, no overrides.
+      // The roleplay context is sent via sendContextualUpdate after connection.
+      await startSession({ agentId: AGENT_ID });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to start session"
@@ -239,96 +247,108 @@ function VoiceSession({ scenario }: RoleplaySessionProps) {
 
   // Active session
   return (
-    <div className="space-y-4">
-      {/* Session header */}
-      <div className="flex items-center justify-between rounded-lg border p-3">
-        <div className="flex items-center gap-3">
-          {/* Status indicator */}
-          <div
-            className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-full transition-all",
-              isConnecting
-                ? "bg-muted"
-                : isConnected && isSpeaking
-                  ? "bg-primary/10 ring-2 ring-primary/20"
-                  : isConnected
-                    ? "bg-red-500/10 animate-pulse ring-2 ring-red-500/20"
-                    : "bg-muted"
-            )}
-          >
-            {isConnecting ? (
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            ) : isConnected && isSpeaking ? (
-              <Volume2 className="h-5 w-5 text-primary" />
-            ) : isConnected ? (
-              <Mic className="h-5 w-5 text-red-500" />
-            ) : (
-              <MicOff className="h-5 w-5 text-muted-foreground" />
-            )}
-          </div>
-          <div>
-            <p className="text-sm font-medium">
-              {isConnecting
-                ? "Connecting..."
-                : isConnected && isSpeaking
-                  ? `${scenario.persona_name} speaking...`
-                  : isConnected
-                    ? "Listening..."
-                    : "Disconnected"}
-            </p>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {formatTime(elapsed)}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleEnd}
-          disabled={!isConnected || transcript.length === 0}
-          className="text-destructive hover:text-destructive"
-        >
-          <Square className="mr-1.5 h-3.5 w-3.5 fill-current" />
-          End Session
-        </Button>
-      </div>
-
-      {/* Live transcript */}
-      <div className="rounded-lg border">
-        <div className="max-h-96 overflow-y-auto p-4">
-          {transcript.length === 0 ? (
-            <p className="text-center text-xs text-muted-foreground">
-              Conversation will appear here...
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {transcript.map((entry, i) => (
-                <div key={i} className="text-sm leading-relaxed">
-                  <span
-                    className={cn(
-                      "font-medium",
-                      entry.role === "agent"
-                        ? "text-primary"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    {entry.role === "agent" ? scenario.persona_name : "You"}:
-                  </span>{" "}
-                  <span className="text-foreground/80">{entry.text}</span>
-                </div>
-              ))}
+    <div className="flex flex-col gap-4 lg:flex-row">
+      {/* Main transcript area */}
+      <div className="min-w-0 flex-1 space-y-4">
+        {/* Session header */}
+        <div className="flex items-center justify-between rounded-lg border p-3">
+          <div className="flex items-center gap-3">
+            {/* Status indicator */}
+            <div
+              className={cn(
+                "flex h-10 w-10 items-center justify-center rounded-full transition-all",
+                isConnecting
+                  ? "bg-muted"
+                  : isConnected && isSpeaking
+                    ? "bg-primary/10 ring-2 ring-primary/20"
+                    : isConnected
+                      ? "bg-red-500/10 animate-pulse ring-2 ring-red-500/20"
+                      : "bg-muted"
+              )}
+            >
+              {isConnecting ? (
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              ) : isConnected && isSpeaking ? (
+                <Volume2 className="h-5 w-5 text-primary" />
+              ) : isConnected ? (
+                <Mic className="h-5 w-5 text-red-500" />
+              ) : (
+                <MicOff className="h-5 w-5 text-muted-foreground" />
+              )}
             </div>
-          )}
+            <div>
+              <p className="text-sm font-medium">
+                {isConnecting
+                  ? "Connecting..."
+                  : isConnected && isSpeaking
+                    ? `${scenario.persona_name} speaking...`
+                    : isConnected
+                      ? "Listening..."
+                      : "Disconnected"}
+              </p>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {formatTime(elapsed)}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleEnd}
+            disabled={!isConnected || transcript.length === 0}
+            className="text-destructive hover:text-destructive"
+          >
+            <Square className="mr-1.5 h-3.5 w-3.5 fill-current" />
+            End Session
+          </Button>
         </div>
+
+        {/* Live transcript */}
+        <div className="rounded-lg border">
+          <div className="max-h-96 overflow-y-auto p-4">
+            {transcript.length === 0 ? (
+              <p className="text-center text-xs text-muted-foreground">
+                Conversation will appear here...
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {transcript.map((entry, i) => (
+                  <div key={i} className="text-sm leading-relaxed">
+                    <span
+                      className={cn(
+                        "font-medium",
+                        entry.role === "agent"
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      )}
+                    >
+                      {entry.role === "agent" ? scenario.persona_name : "You"}:
+                    </span>{" "}
+                    <span className="text-foreground/80">{entry.text}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2">
+            <p className="text-xs text-destructive">{error}</p>
+          </div>
+        )}
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2">
-          <p className="text-xs text-destructive">{error}</p>
-        </div>
-      )}
+      {/* Coaching panel — right on desktop, below on mobile */}
+      <div className="w-full shrink-0 lg:w-64">
+        <CoachingTips
+          scenario={scenario}
+          transcript={transcript}
+          elapsed={elapsed}
+        />
+      </div>
     </div>
   );
 }
