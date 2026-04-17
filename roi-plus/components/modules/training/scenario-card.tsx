@@ -15,6 +15,7 @@ interface ScenarioCardProps {
     scenario_type: string;
     difficulty: string;
     persona_name: string;
+    persona_gender?: "male" | "female" | "neutral" | null;
     estimated_minutes: number;
     focus_areas: string[];
   };
@@ -68,7 +69,16 @@ export function ScenarioCard({ scenario, bestScore }: ScenarioCardProps) {
               {typeLabels[scenario.scenario_type] ?? scenario.scenario_type}
             </Badge>
             <span className="flex items-center gap-1">
-              <User className="h-3 w-3" />
+              <User
+                className={cn(
+                  "h-3 w-3",
+                  scenario.persona_gender === "male"
+                    ? "text-blue-500"
+                    : scenario.persona_gender === "female"
+                      ? "text-pink-500"
+                      : undefined
+                )}
+              />
               {scenario.persona_name}
             </span>
             <span className="flex items-center gap-1">

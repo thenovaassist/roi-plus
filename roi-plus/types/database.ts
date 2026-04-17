@@ -998,6 +998,7 @@ export interface Database {
           persona_name: string;
           persona_backstory: string;
           persona_instructions: string;
+          persona_gender: "male" | "female" | "neutral" | null;
           property_context: string | null;
           success_criteria: string;
           estimated_minutes: number;
@@ -1014,6 +1015,7 @@ export interface Database {
           persona_name: string;
           persona_backstory: string;
           persona_instructions: string;
+          persona_gender?: "male" | "female" | "neutral" | null;
           property_context?: string | null;
           success_criteria: string;
           estimated_minutes?: number;
@@ -1023,6 +1025,7 @@ export interface Database {
           title?: string;
           description?: string;
           persona_instructions?: string;
+          persona_gender?: "male" | "female" | "neutral" | null;
           sort_order?: number;
         };
       };

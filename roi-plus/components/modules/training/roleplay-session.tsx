@@ -14,9 +14,14 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CoachingTips } from "./coaching-tips";
 
-const AGENT_ID =
-  process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID ??
-  "agent_4101kpbp0pykey1re33v0qrfdq2x";
+const ROLEPLAY_AGENT_ID =
+  process.env.NEXT_PUBLIC_ELEVENLABS_ROLEPLAY_AGENT_ID ??
+  "agent_2501kpd0d6aaf6nrde3vwnyxj1xr";
+
+const VOICE_MALE =
+  process.env.NEXT_PUBLIC_ELEVENLABS_VOICE_MALE ?? "ljX1ZrXuDIIRVcmiVSyR";
+const VOICE_FEMALE =
+  process.env.NEXT_PUBLIC_ELEVENLABS_VOICE_FEMALE ?? "qSeXEcewz7tA0Q0qk9fH";
 
 interface TranscriptEntry {
   role: "user" | "agent";
@@ -32,6 +37,7 @@ interface Scenario {
   persona_name: string;
   persona_backstory: string;
   persona_instructions: string;
+  persona_gender?: "male" | "female" | "neutral" | null;
   property_context: string | null;
   success_criteria: string;
   focus_areas: string[];
@@ -139,9 +145,20 @@ function VoiceSession({ scenario }: RoleplaySessionProps) {
       contextSentRef.current = false;
       setStarted(true);
 
-      // Connect to agent the same way jarvis-voice does — plain agentId, no overrides.
+      // Pick voice based on the character's gender (default to female for neutral/unset)
+      const voiceId =
+        scenario.persona_gender === "male" ? VOICE_MALE : VOICE_FEMALE;
+
+      // Connect to the dedicated role-play agent with the per-character voice override.
       // The roleplay context is sent via sendContextualUpdate after connection.
-      await startSession({ agentId: AGENT_ID });
+      await startSession({
+        agentId: ROLEPLAY_AGENT_ID,
+        overrides: {
+          tts: {
+            voiceId,
+          },
+        },
+      });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to start session"
