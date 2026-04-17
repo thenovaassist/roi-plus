@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Handshake,
+  FileText,
   Users,
   GraduationCap,
   Image,
@@ -30,6 +31,12 @@ const navItems = [
     label: "Deals",
     href: "/deals",
     icon: Handshake,
+    enabled: true,
+  },
+  {
+    label: "Contracts",
+    href: "/contracts",
+    icon: FileText,
     enabled: true,
   },
   {
