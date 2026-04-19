@@ -149,10 +149,23 @@ function VoiceSession({ scenario }: RoleplaySessionProps) {
       const voiceId =
         scenario.persona_gender === "male" ? VOICE_MALE : VOICE_FEMALE;
 
-      // Connect to the dedicated role-play agent with the per-character voice override.
-      // The roleplay context is sent via sendContextualUpdate after connection.
+      // Fetch signed URL from our server (bypasses ElevenLabs LiveKit
+      // infrastructure which is broken — goes direct to their WebSocket).
+      const urlRes = await fetch("/api/voice/signed-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agent_id: ROLEPLAY_AGENT_ID }),
+      });
+      if (!urlRes.ok) {
+        throw new Error("Could not authorize voice session");
+      }
+      const { signed_url } = (await urlRes.json()) as { signed_url: string };
+
+      // Connect using signedUrl (WebSocket direct to ElevenLabs Conv AI endpoint)
+      // with the per-character voice override. The roleplay context is sent via
+      // sendContextualUpdate after connection.
       await startSession({
-        agentId: ROLEPLAY_AGENT_ID,
+        signedUrl: signed_url,
         connectionType: "websocket",
         overrides: {
           tts: {

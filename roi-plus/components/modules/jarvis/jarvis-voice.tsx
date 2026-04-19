@@ -117,7 +117,18 @@ function VoiceInterface() {
         setChatHistory([]);
         setLastAction(null);
         processedCountRef.current = 0;
-        await startSession({ agentId: AGENT_ID, connectionType: "websocket" });
+        // Fetch signed URL from our server (bypasses ElevenLabs LiveKit
+        // infrastructure which is broken — goes direct to their WebSocket).
+        const urlRes = await fetch("/api/voice/signed-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ agent_id: AGENT_ID }),
+        });
+        if (!urlRes.ok) {
+          throw new Error("Could not authorize voice session");
+        }
+        const { signed_url } = (await urlRes.json()) as { signed_url: string };
+        await startSession({ signedUrl: signed_url, connectionType: "websocket" });
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Failed to start voice session"
