@@ -19,7 +19,7 @@ grant usage on schema workforce to authenticated;
 do $$
 declare t text;
 begin
-  foreach t in array array['contacts','messages','facts','events','proposals','outbox','handoffs','offers','seen','audit','usage','outreach_runs']
+  foreach t in array array['contacts','messages','facts','events','proposals','outbox','handoffs','offers','seen','audit','usage','outreach_runs','crm_map']
   loop
     execute format('alter table workforce.%I enable row level security', t);
     execute format('grant select on workforce.%I to authenticated', t);

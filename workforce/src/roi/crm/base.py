@@ -7,6 +7,10 @@ Call:    {"id", "user_id", "created", "incoming"}
 Text:    {"id", "user_id", "created", "incoming", "body"}
 User:    {"id", "name", "email", "role"}
 List:    {"id", "name"}
+Pond:    {"id", "name"}
+Stage:   {"id", "name"}
+Pipeline:{"id", "name", "stages": [{"id", "name"}]}
+Counts are ints, or None when the CRM can't say without paging the whole set.
 Writes return the CRM's id for what was created, as a string.
 """
 from __future__ import annotations
@@ -51,6 +55,16 @@ class CRM:
     def list_people(self, list_id: str, limit: int = 100, offset: int = 0) -> list[Person]: raise CRMNotSupported("list_people")
     def calls(self, crm_id: str, limit: int = 10) -> list[dict]: raise CRMNotSupported("calls")
     def texts(self, crm_id: str, limit: int = 25) -> list[dict]: raise CRMNotSupported("texts")
+
+    # ---- structure (Census reads these to map the database) ----
+    def ponds(self) -> list[dict]: raise CRMNotSupported("ponds")
+    def stages(self) -> list[dict]: raise CRMNotSupported("stages")
+    def pipelines(self) -> list[dict]: raise CRMNotSupported("pipelines")
+    def segment_people(self, kind: str, key: str, limit: int = 100, offset: int = 0) -> list[Person]:
+        """kind: list | pond | stage. People in that segment."""
+        raise CRMNotSupported("segment_people")
+    def segment_count(self, kind: str, key: str) -> int | None: raise CRMNotSupported("segment_count")
+    def deal_count(self, pipeline_id: str, stage_id: str | None = None) -> int | None: raise CRMNotSupported("deal_count")
 
     # ---- writes (Courier only) ----
     def add_note(self, crm_id: str, subject: str, body: str) -> str: raise CRMNotSupported("add_note")

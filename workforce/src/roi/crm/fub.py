@@ -62,8 +62,7 @@ class FUBAdapter(CRM):
         return [{"id": _s(x.get("id")), "name": x.get("name")} for x in data.get("smartlists", data.get("smartLists", []))]
 
     def list_people(self, list_id, limit=100, offset=0):
-        data = self._call(self.c._req, "GET", "/people", {"smartListId": list_id, "limit": limit, "offset": offset})
-        return [_person(p, self.app) for p in data.get("people", [])]
+        return self.segment_people("list", list_id, limit, offset)
 
     def calls(self, crm_id, limit=10):
         return [{"id": _s(c.get("id")), "user_id": _s(c.get("userId")), "created": c.get("created"),
@@ -73,6 +72,42 @@ class FUBAdapter(CRM):
         return [{"id": _s(t.get("id")), "user_id": _s(t.get("userId")), "created": t.get("created"),
                  "incoming": bool(t.get("isIncoming")), "body": t.get("message") or ""}
                 for t in self._call(self.c.text_messages, crm_id, limit)]
+
+    # ---- structure ----
+    SEGMENT_PARAM = {"list": "smartListId", "pond": "assignedPondId", "stage": "stage"}
+
+    def ponds(self):
+        data = self._call(self.c._req, "GET", "/ponds", {"limit": 100})
+        return [{"id": _s(x.get("id")), "name": x.get("name")} for x in data.get("ponds", [])]
+
+    def stages(self):
+        data = self._call(self.c._req, "GET", "/stages", {"limit": 100})
+        return [{"id": _s(x.get("id")), "name": x.get("name")} for x in data.get("stages", [])]
+
+    def pipelines(self):
+        data = self._call(self.c._req, "GET", "/pipelines", {"limit": 100})
+        return [{"id": _s(x.get("id")), "name": x.get("name"),
+                 "stages": [{"id": _s(st.get("id")), "name": st.get("name")} for st in (x.get("stages") or [])]}
+                for x in data.get("pipelines", [])]
+
+    def segment_people(self, kind, key, limit=100, offset=0):
+        params = {self.SEGMENT_PARAM[kind]: key, "limit": min(limit, 100), "offset": offset,
+                  "fields": "allFields"}
+        data = self._call(self.c._req, "GET", "/people", params)
+        return [_person(p, self.app) for p in data.get("people", [])]
+
+    def segment_count(self, kind, key):
+        data = self._call(self.c._req, "GET", "/people", {self.SEGMENT_PARAM[kind]: key, "limit": 1})
+        total = (data.get("_metadata") or {}).get("total")
+        return int(total) if total is not None else None
+
+    def deal_count(self, pipeline_id, stage_id=None):
+        params = {"pipelineId": pipeline_id, "limit": 1}
+        if stage_id:
+            params["stageId"] = stage_id
+        data = self._call(self.c._req, "GET", "/deals", params)
+        total = (data.get("_metadata") or {}).get("total")
+        return int(total) if total is not None else None
 
     # ---- writes ----
     def add_note(self, crm_id, subject, body):

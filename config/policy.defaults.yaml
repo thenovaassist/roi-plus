@@ -375,10 +375,23 @@ model_routing:
     claude-opus-5-5: {input: 4.0, cache_write: 5.0, cache_read: 0.20, output: 20.0}
 
 # ---------------------------------------------------------------------------
+# Census: maps the CRM (lists, ponds, stages, pipelines) before any outreach. Read-only.
+# ---------------------------------------------------------------------------
+census:
+  auto: true                       # map a new team's CRM first, then refresh on schedule
+  refresh_days: 7
+  sample_per_segment: 50           # people sampled per list/pond/stage to measure it
+  top_opportunities: 5
+  max_daily_budget: 80             # cap for the outreach campaigns Census proposes
+  seller_window: ["09:00", "12:00"]
+  default_window: ["14:00", "17:00"]
+
+# ---------------------------------------------------------------------------
 # Sofia outreach (the old isaiah-agent prospecting loop, on the Workforce)
 # ---------------------------------------------------------------------------
 outreach:
   auto: false                      # true: the scheduler runs each campaign inside its window, on its own
+  require_census: true             # no outreach until Census has mapped the CRM; Census-proposed campaigns need approval
   daily_total_cap: 200             # outreach first texts per team per day, all campaigns
   batch_per_run: 20                # per pass, so texts spread across the window
   minutes_between_runs: 30
@@ -389,6 +402,7 @@ outreach:
   report_at: "18:00"               # local time for the daily summary
   team_email_domains: []           # e.g. ["@brianburds.com"]: team members are never prospected
   skip_tags: ["dnc", "do not contact", "do not call"]
+  skip_stages: ["Under Contract", "Pending", "Active Client", "Trash"]   # deals underway are never prospected
   campaigns: []
   # - {name: ROI Outreach, crm_list_name: "ROI Outreach List", kind: auto, window: ["09:00", "12:00"], daily_budget: 60}
   # - {name: Sellers, crm_list_id: "69", kind: seller, window: ["09:00", "12:00"], daily_budget: 80}

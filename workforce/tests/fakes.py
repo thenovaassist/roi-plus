@@ -37,11 +37,38 @@ class FakeCRM(CRM):
         return self.people_by.get(str(crm_id), {"crm_id": str(crm_id), "assigned_user_id": None})
 
     def lists(self):
-        return [{"id": k, "name": f"List {k}"} for k in self.lists_by]
+        names = getattr(self, "list_names", {})
+        return [{"id": k, "name": names.get(k, f"List {k}")} for k in self.lists_by]
 
     def list_people(self, list_id, limit=100, offset=0):
         ids = self.lists_by.get(str(list_id), [])[offset:offset + limit]
         return [self.people_by[i] for i in ids]
+
+    # ---- structure ----
+    def ponds(self):
+        return [{"id": k, "name": v} for k, v in getattr(self, "pond_names", {}).items()]
+
+    def stages(self):
+        return [{"id": str(i), "name": n} for i, n in enumerate(getattr(self, "stage_names", []), 1)]
+
+    def pipelines(self):
+        return getattr(self, "pipeline_defs", [])
+
+    def _segment_ids(self, kind, key):
+        if kind == "list":
+            return self.lists_by.get(str(key), [])
+        if kind == "pond":
+            return getattr(self, "ponds_by", {}).get(str(key), [])
+        return [pid for pid, p in self.people_by.items() if (p.get("stage") or "") == key]
+
+    def segment_people(self, kind, key, limit=100, offset=0):
+        return [self.people_by[i] for i in self._segment_ids(kind, key)[offset:offset + limit]]
+
+    def segment_count(self, kind, key):
+        return len(self._segment_ids(kind, key))
+
+    def deal_count(self, pipeline_id, stage_id=None):
+        return getattr(self, "deals", {}).get((pipeline_id, stage_id), 0)
 
     def calls(self, crm_id, limit=10):
         return self.calls_by.get(str(crm_id), [])

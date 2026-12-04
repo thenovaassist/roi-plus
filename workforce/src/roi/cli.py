@@ -6,6 +6,9 @@
   roi vault set NAME | list | revoke NAME | log
   roi crm whoami                     test the team's CRM key (read-only). `roi fub ...` still works
   roi crm pull --limit 25            read recent CRM people into ROI (shadow, no writes)
+  roi census run                     map the CRM: lists, ponds, stages, pipelines, labels, top opportunities
+  roi census show                    the latest CRM map
+  roi census approve --campaign NAME --by NAME   (or --all) let Sofia work a campaign Census recommended
   roi outreach lists                 the CRM's lists (smart lists), with ids for outreach.campaigns
   roi outreach run --campaign NAME   one Sofia outreach pass now, then its summary
   roi outreach report                what outreach did today: texted, replies, hot handoffs, drafts
@@ -76,6 +79,9 @@ def main(argv=None):
     v = sp.add_parser("vault"); v.add_argument("action", choices=["set", "list", "revoke", "log"]); v.add_argument("name", nargs="?")
     for name in ("crm", "fub"):
         f = sp.add_parser(name); f.add_argument("action", choices=["whoami", "pull"]); f.add_argument("--limit", type=int, default=25)
+    ce = sp.add_parser("census"); ce.add_argument("action", choices=["run", "show", "approve"])
+    ce.add_argument("--campaign"); ce.add_argument("--all", action="store_true"); ce.add_argument("--by", default="")
+    ce.add_argument("--sample", type=int)
     o = sp.add_parser("outreach"); o.add_argument("action", choices=["lists", "run", "report"])
     o.add_argument("--campaign"); o.add_argument("--limit", type=int)
     wk = sp.add_parser("work"); wk.add_argument("--workers", type=int, default=int(os.environ.get("ROI_WORKERS", "4")))
@@ -193,6 +199,26 @@ def main(argv=None):
             print("CRM users:", ", ".join(f"{u['name']}={u['id']}" for u in users))
         return
 
+    if args.cmd == "census":
+        from .agents import census
+        ctx = _ctx(args.tenant, with_crm=args.action == "run")
+        if args.action == "run":
+            m = census.run(ctx, args.sample)
+            text = census.render(m)
+            out = tenant_dir(args.tenant) / "reports" / f"crm_map_{m['generated_at'][:10]}.md"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text)
+            print(text + f"\n\nSaved: {out}")
+        elif args.action == "show":
+            m = census.latest(ctx)
+            print(census.render(m["data"]) if m else "No CRM map yet. Run: roi census run")
+        else:
+            if not args.by:
+                sys.exit("--by NAME required (who approved it is recorded)")
+            done = census.approve(ctx, args.by, args.campaign, args.all)
+            print("Approved for Sofia: " + ", ".join(done))
+        return
+
     if args.cmd == "outreach":
         from . import outreach
         ctx = _ctx(args.tenant, with_crm=args.action != "report")
@@ -237,6 +263,8 @@ def main(argv=None):
         while True:
             mark = len(ctx.log)
             if ctx.crm:
+                from .agents import census
+                census.tick(ctx)
                 atlas.watch_handoffs(ctx)
                 atlas.poll_replies(ctx)
             maestro.tick(ctx)

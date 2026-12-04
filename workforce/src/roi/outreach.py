@@ -28,8 +28,19 @@ SENT = ("sent", "shadow_sent", "queued")
 
 
 def campaigns(ctx) -> list[dict]:
-    return [c for c in (ctx.policy.get("outreach.campaigns") or [])
-            if c.get("name") and (c.get("crm_list_id") or c.get("crm_list_name"))]
+    """Campaigns Sofia may work: the team's own (policy) plus the ones Census recommended and a person approved."""
+    from .agents import census
+    own = [c for c in (ctx.policy.get("outreach.campaigns") or [])
+           if c.get("name") and (c.get("crm_list_id") or c.get("crm_list_name"))]
+    names = {c["name"].lower() for c in own}
+    return own + [c for c in census.approved_campaigns(ctx) if c["name"].lower() not in names]
+
+
+def require_map(ctx):
+    """Census goes first: no outreach until the CRM has been mapped (outreach.require_census)."""
+    from .agents import census
+    if ctx.policy.get("outreach.require_census", True) and not census.latest(ctx):
+        raise RuntimeError("Census hasn't mapped this team's CRM yet. Run: roi census run")
 
 
 def resolve_list_id(ctx, camp: dict) -> str:
@@ -46,10 +57,13 @@ def resolve_list_id(ctx, camp: dict) -> str:
 
 
 def lead_kind(camp: dict, person: dict) -> str:
-    """seller | buyer | reactivation. kind: auto reads the lead's CRM tags and stage."""
+    """seller | buyer | reactivation. kind: auto uses what Census says the list is, then the lead's own tags and stage."""
     kind = camp.get("kind", "seller")
     if kind != "auto":
         return kind
+    from .agents.census import OUTREACH_KIND
+    if camp.get("segment_kind") in OUTREACH_KIND:
+        return OUTREACH_KIND[camp["segment_kind"]]
     words = " ".join([*(person.get("tags") or []), person.get("stage") or "", person.get("source") or ""]).lower()
     if "sell" in words or "listing" in words or "valuation" in words:
         return "seller"
@@ -102,6 +116,8 @@ def _skip_reason(ctx, person: dict, roster_users: set) -> str | None:
     tags = {t.lower() for t in (person.get("tags") or [])}
     if tags & {t.lower() for t in (p.get("outreach.skip_tags") or [])}:
         return "dnc_tag"
+    if (person.get("stage") or "").strip().lower() in {x.lower() for x in (p.get("outreach.skip_stages") or [])}:
+        return "stage_not_for_outreach"
     if not textable_phone(person):
         return "no_textable_number"
     return None
@@ -158,6 +174,7 @@ def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) 
         raise ValueError(f"No campaign named {name!r} in outreach.campaigns")
     if not ctx.crm:
         raise RuntimeError("No CRM connected for this team (store its API key in the Vault)")
+    require_map(ctx)
     p = ctx.policy
     budget = min(int(camp.get("daily_budget", 50)) - sent_today(ctx, camp["name"]),
                  int(p.get("outreach.daily_total_cap", 200)) - sent_today(ctx),
@@ -169,6 +186,9 @@ def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) 
     drafts, texted_ids = [], []
     roster_users = set(atlas.roster_by_crm_user(p))
     list_id = resolve_list_id(ctx, camp)
+    if camp.get("kind") == "auto" and not camp.get("segment_kind"):
+        from .agents import census
+        camp = {**camp, "segment_kind": census.segment_kind(ctx, list_id)}
     offset, page = _offset(ctx, camp["name"]), int(p.get("outreach.page_size", 100))
     attempts_cap = max(budget, 0) * 5  # never page through a whole database in one pass
     while budget > 0 and counts["looked_at"] < attempts_cap:
@@ -314,6 +334,9 @@ def send_report(ctx, text: str):
 def tick(ctx) -> list[dict]:
     """Scheduler hook: run each campaign whose window is open and whose budget is not used up."""
     if not ctx.policy.get("outreach.auto", False) or not ctx.crm:
+        return []
+    from .agents import census
+    if ctx.policy.get("outreach.require_census", True) and not census.latest(ctx):
         return []
     out = []
     for camp in campaigns(ctx):

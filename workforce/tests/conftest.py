@@ -13,7 +13,7 @@ import pytest
 DSN = os.environ.get("ROI_TEST_DSN")
 ROOT = Path(__file__).resolve().parents[2]
 TEAMS = ["lightbourn-group", "desert-homes", "team-a", "team-b"]
-TABLES = ["outreach_runs", "usage", "audit", "switches", "seen", "offers", "handoffs", "outbox", "proposals",
+TABLES = ["crm_map", "outreach_runs", "usage", "audit", "switches", "seen", "offers", "handoffs", "outbox", "proposals",
           "events", "facts", "messages", "contacts"]
 
 

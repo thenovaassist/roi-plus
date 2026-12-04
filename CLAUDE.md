@@ -10,6 +10,7 @@ apps/web/        Next.js app (was roi-plus): Jarvis, deals, contracts, training,
 workforce/       Python engine (was ROI AI Workforce v0.2): Maestro, Guardian, Courier and the agent roster.
   src/roi/       one module per agent in agents/, db.py (SQLite + Postgres), queue.py (worker pool), llm.py (models + budget)
   src/roi/crm/   CRM adapters (fub.py first; boldtrail/lofty next). Agents use ctx.crm, never a CRM's own API
+  src/roi/agents/census.py  Census: maps the CRM (lists, ponds, stages, pipelines) before any outreach; the shared CRM map
   src/roi/outreach.py  Sofia outreach campaigns (the old isaiah-agent loop) + run and daily summaries
   tests/         golden + failure fixtures; run on SQLite by default, on Postgres with ROI_TEST_DSN
 supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS
@@ -46,6 +47,9 @@ ROI_TEST_DSN=postgresql://user@host:5432/roi_test python -m pytest -q
 ROI_DATABASE_URL=postgresql://... roi work --workers 4
 # Local stack (Postgres + workers)
 docker compose up --build
+# Census first: map the CRM, then approve what Sofia may work
+roi census run
+roi census approve --campaign "Sellers - 2024 CMAs" --by "Isaiah Aranda"
 # Sofia outreach
 roi outreach lists                       # CRM list ids for outreach.campaigns
 roi outreach run --campaign Sellers      # one pass + summary

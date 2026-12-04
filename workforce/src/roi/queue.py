@@ -121,7 +121,8 @@ class Worker:
                 ctx = self.ctx_for(org)
                 try:
                     if ctx.crm:
-                        from .agents import atlas
+                        from .agents import atlas, census
+                        census.tick(ctx)            # map the CRM first (new team), then weekly
                         atlas.watch_handoffs(ctx)   # claims and calls in the CRM stop Baton's rotation
                         atlas.poll_replies(ctx)
                     maestro.tick(ctx)

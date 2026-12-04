@@ -221,6 +221,18 @@ create table if not exists workforce.outreach_runs (
 create index if not exists ix_wf_outreach_runs on workforce.outreach_runs(organization_id, started_at);
 
 -- ------------------------------------------------------------
+-- Census: the CRM map every agent works from (segments, labels, opportunities, proposed campaigns).
+-- ------------------------------------------------------------
+create table if not exists workforce.crm_map (
+  id               text primary key,
+  organization_id  text not null references public.organizations(slug) on delete cascade on update cascade,
+  generated_at     timestamptz,
+  data             jsonb,
+  summary          text
+);
+create index if not exists ix_wf_crm_map on workforce.crm_map(organization_id, generated_at);
+
+-- ------------------------------------------------------------
 -- Model usage: one row per model call. Budget checks and billing read this.
 -- ------------------------------------------------------------
 create table if not exists workforce.usage (

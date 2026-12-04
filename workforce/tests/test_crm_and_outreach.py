@@ -85,6 +85,7 @@ def _team(s, n_consent=6, n_no_consent=3, list_id="69"):
                                         "window": ["09:00", "12:00"], "daily_budget": 5}]
     p.data["outreach"]["team_email_domains"] = ["@lightbourngroup.com"]
     p.data["outreach"]["report_to"] = ["isaiah"]
+    p.data["outreach"]["require_census"] = False  # these tests exercise outreach alone; Census has its own
     i = 0
     for k in range(n_consent):
         i += 1
