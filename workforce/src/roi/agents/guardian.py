@@ -16,8 +16,8 @@ CAPS = {
     "maestro": set(),
 }
 CLIENT_CAPS = {"client_message"}
-PROACTIVE_KINDS = {"connect", "cadence", "nurture", "reactivation", "outreach"}
-FIRST_TEXT_KINDS = {"connect", "outreach"}
+PROACTIVE_KINDS = {"connect", "cadence", "nurture", "reactivation", "outreach", "check_in"}
+FIRST_TEXT_KINDS = {"connect", "outreach", "check_in"}
 
 BANNED = ["dream home awaits", "make your dreams a reality", "what's stopping you", "boasts",
           "prime community", "screams elegance", "backyard oasis", "in today's competitive market",
@@ -58,7 +58,7 @@ def _hard_denies(ctx, agent, capability, contact, payload) -> list[str]:
         # nurture never are.
         answering = li_c and minutes_between(li_c, now) <= 24 * 60 and \
             payload.get("kind", "reply") not in (PROACTIVE_KINDS - {"connect"})
-        if channel == "sms" and not contact["consent_sms"] and not answering:
+        if channel == "sms" and not has_consent(ctx, contact) and not answering:
             r.append("NO_SMS_CONSENT")
         if channel == "sms" and not contact["phone"]:
             r.append("NO_PHONE")
@@ -90,13 +90,36 @@ def _hard_denies(ctx, agent, capability, contact, payload) -> list[str]:
     return r
 
 
+def has_consent(ctx, contact) -> bool:
+    """May ROI send this contact an automated proactive text?
+
+    consent.mode: recorded (default): only a recorded consent (form checkbox, CRM consent tag, broker-confirmed source).
+                  inquiry_window (needs the attorney's written OK): also a lead who inquired with the team inside
+                  consent.inquiry_days, or a past client inside consent.past_client_days of the last activity."""
+    if contact["consent_sms"]:
+        return True
+    p, now = ctx.policy, ctx.now
+    if p.get("consent.mode", "recorded") != "inquiry_window":
+        return False
+    days = p.get("consent.inquiry_days", 90)
+    for col in ("created_at", "last_inbound_at"):
+        t = parse(contact[col])
+        if t and t > now - timedelta(days=days):
+            return True
+    stages = {x.lower() for x in (p.get("consent.past_client_stages") or [])}
+    last = parse(contact["last_human_activity_at"])
+    if (contact["stage"] or "").lower() in stages and last and last > now - timedelta(days=p.get("consent.past_client_days", 540)):
+        return True
+    return False
+
+
 def _caps(ctx, contact_id) -> list[str]:
     db, p, now = ctx.db, ctx.policy, ctx.now
     sent = db.q("SELECT o.at FROM outbox o JOIN proposals pr ON pr.id=o.proposal_id WHERE o.contact_id=? AND "
                 "o.capability='client_message' AND o.status IN ('sent','shadow_sent') AND "
                 "(pr.payload LIKE '%\"kind\": \"connect\"%' OR pr.payload LIKE '%\"kind\": \"cadence\"%' OR "
                 "pr.payload LIKE '%\"kind\": \"nurture\"%' OR pr.payload LIKE '%\"kind\": \"reactivation\"%' OR "
-                "pr.payload LIKE '%\"kind\": \"outreach\"%')",
+                "pr.payload LIKE '%\"kind\": \"outreach\"%' OR pr.payload LIKE '%\"kind\": \"check_in\"%')",
                 (contact_id,))
     times = [parse(s["at"]) for s in sent]
     r = []

@@ -28,7 +28,34 @@ SENT = ("sent", "shadow_sent", "queued")
 
 
 def campaigns(ctx) -> list[dict]:
-    return [c for c in (ctx.policy.get("outreach.campaigns") or []) if c.get("name") and c.get("crm_list_id")]
+    return [c for c in (ctx.policy.get("outreach.campaigns") or [])
+            if c.get("name") and (c.get("crm_list_id") or c.get("crm_list_name"))]
+
+
+def resolve_list_id(ctx, camp: dict) -> str:
+    """A campaign names its CRM list by id, or by name (default: "ROI Outreach List"), so a team can
+    point ROI at a list without looking up ids. Matching is case-insensitive."""
+    if camp.get("crm_list_id"):
+        return str(camp["crm_list_id"])
+    want = camp["crm_list_name"].strip().lower()
+    for l in ctx.crm.lists():
+        if (l.get("name") or "").strip().lower() == want:
+            return str(l["id"])
+    raise ValueError(f"No list named {camp['crm_list_name']!r} in the CRM. Create it (a smart list or saved search) "
+                     f"and put the leads for ROI to work in it.")
+
+
+def lead_kind(camp: dict, person: dict) -> str:
+    """seller | buyer | reactivation. kind: auto reads the lead's CRM tags and stage."""
+    kind = camp.get("kind", "seller")
+    if kind != "auto":
+        return kind
+    words = " ".join([*(person.get("tags") or []), person.get("stage") or "", person.get("source") or ""]).lower()
+    if "sell" in words or "listing" in words or "valuation" in words:
+        return "seller"
+    if "buy" in words:
+        return "buyer"
+    return "reactivation"
 
 
 def campaign(ctx, name: str) -> dict | None:
@@ -83,17 +110,44 @@ def _skip_reason(ctx, person: dict, roster_users: set) -> str | None:
 def _busy_reason(ctx, c: dict) -> str | None:
     if c["suppressed"]:
         return "opted_out"
-    pu = parse(c["paused_until"])
-    if pu and pu > ctx.now:
-        return "agent_working_lead"
     if ctx.db.one("SELECT 1 FROM handoffs WHERE contact_id=? AND state IN ('queued','rotating','escalated','accepted')",
                   (c["id"],)):
-        return "agent_working_lead"
+        return "agent_working_lead"   # Baton is already getting an agent on it
+    pu = parse(c["paused_until"])
+    if pu and pu > ctx.now:
+        return "agent_working_lead"   # an agent touched the lead inside the takeover window
     days = ctx.policy.get("outreach.cooldown_days", 30)
     last = ctx.db.one("SELECT MAX(at) AS at FROM messages WHERE contact_id=? AND direction='out'", (c["id"],))
     if last and last["at"] and parse(last["at"]) > ctx.now - timedelta(days=days):
         return "texted_recently"
+    if c["owner"] and not owner_gone_quiet(ctx, c):
+        return "agent_working_lead"
     return None
+
+
+def quiet_days_limit(ctx, c: dict) -> float:
+    """The team's own standard (client_care.max_days_without_touch) for this lead's stage."""
+    lim = ctx.policy.get("client_care.max_days_without_touch") or {}
+    created = parse(c["created_at"])
+    if created and created > ctx.now - timedelta(days=7):
+        return float(lim.get("new_lead_first_7_days", 2))
+    if c["temperature"] == "HOT":
+        return float(lim.get("hot_active", 3))
+    if c["temperature"] == "WARM":
+        return float(lim.get("warm", 7))
+    return float(ctx.policy.get("outreach.agent_lead_quiet_days", 14))
+
+
+def owner_gone_quiet(ctx, c: dict) -> bool:
+    """An agent owns the lead, but the lead is past the stage limit with no human activity,
+    or the client wrote in and nobody answered within a day."""
+    last_h = parse(c["last_human_activity_at"])
+    last_in = parse(c["last_inbound_at"])
+    if last_in and (not last_h or last_in > last_h) and last_in < ctx.now - timedelta(hours=24):
+        return True
+    if not last_h:
+        return True
+    return last_h < ctx.now - timedelta(days=quiet_days_limit(ctx, c))
 
 
 def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) -> dict:
@@ -110,14 +164,15 @@ def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) 
                  int(limit or p.get("outreach.batch_per_run", 20)))
     run = {"id": new_id("run"), "campaign": camp["name"], "kind": camp.get("kind", "seller"),
            "started_at": iso(ctx.now), "mode": p.mode, "budget": max(budget, 0)}
-    counts = {"looked_at": 0, "texted": 0, "drafts_need_consent": 0, "held_for_review": 0, "blocked": 0,
-              "skipped": {}}
+    counts = {"looked_at": 0, "texted": 0, "agent_check_ins": 0, "drafts_need_consent": 0, "held_for_review": 0,
+              "blocked": 0, "skipped": {}}
     drafts, texted_ids = [], []
     roster_users = set(atlas.roster_by_crm_user(p))
+    list_id = resolve_list_id(ctx, camp)
     offset, page = _offset(ctx, camp["name"]), int(p.get("outreach.page_size", 100))
     attempts_cap = max(budget, 0) * 5  # never page through a whole database in one pass
     while budget > 0 and counts["looked_at"] < attempts_cap:
-        people = ctx.crm.list_people(camp["crm_list_id"], limit=page, offset=offset)
+        people = ctx.crm.list_people(list_id, limit=page, offset=offset)
         if not people:
             offset = 0  # end of the list: start over next pass
             break
@@ -136,12 +191,19 @@ def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) 
             if busy:
                 counts["skipped"][busy] = counts["skipped"].get(busy, 0) + 1
                 continue
-            res = sofia.send(ctx, cid, "outreach", extra={"campaign": camp["name"], "kind": camp.get("kind", "seller")})
+            if c["owner"]:   # one of our agents owns this lead and it has gone quiet: check in for them
+                owner = p.agent(c["owner"]) or {"name": c["owner"]}
+                res = sofia.send(ctx, cid, "check_in", extra={"campaign": camp["name"], "owner": c["owner"],
+                                                              "agent": owner["name"].split()[0]})
+            else:
+                res = sofia.send(ctx, cid, "outreach", extra={"campaign": camp["name"], "kind": lead_kind(camp, person)})
             status = (res.get("result") or {}).get("status")
             if res["decision"] == "ALLOW" and status in SENT:
-                counts["texted"] += 1
+                counts["agent_check_ins" if c["owner"] else "texted"] += 1
                 texted_ids.append(cid)
                 budget -= 1
+                if c["owner"]:
+                    _tell_agent(ctx, c)
             elif "NO_SMS_CONSENT" in res["reasons"]:
                 counts["drafts_need_consent"] += 1
                 drafts.append({"name": f"{c['first_name']} {c['last_name'] or ''}".strip(),
@@ -166,6 +228,18 @@ def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) 
     return run
 
 
+def _tell_agent(ctx, c):
+    """Nothing happens behind an agent's back: the owner hears about every check-in on their lead."""
+    days = ""
+    last_h = parse(c["last_human_activity_at"])
+    if last_h:
+        days = f" ({int((ctx.now - last_h).total_seconds() // 86400)} days without activity)"
+    ctx.propose("insight", "agent_alert", c["id"], {
+        "to": c["owner"], "kind": "check_in_notice", "critical": False,
+        "text": f"ROI: Sofia checked in with your lead {(c['first_name'] or 'a lead').split()[0]}{days}. "
+                f"If they reply, it comes straight to you."})
+
+
 def _last_draft(ctx, cid) -> str:
     r = ctx.db.one("SELECT payload FROM proposals WHERE contact_id=? AND agent='sofia' ORDER BY created_at DESC LIMIT 1", (cid,))
     return (loads(r["payload"]) or {}).get("text", "") if r else ""
@@ -176,6 +250,8 @@ def summarize_run(ctx, run: dict) -> str:
     skipped = sum(c["skipped"].values())
     shadow = " (shadow: recorded, not sent)" if run["mode"] == "shadow" else ""
     parts = [f"{c['texted']} texted{shadow}"]
+    if c.get("agent_check_ins"):
+        parts.append(f"{c['agent_check_ins']} check-ins on agents' quiet leads")
     if c["drafts_need_consent"]:
         parts.append(f"{c['drafts_need_consent']} drafts need consent (agent sends)")
     if c["held_for_review"]:
@@ -192,7 +268,8 @@ def report(ctx, since=None) -> dict:
                     (ctx.db.tenant, iso(since)))
     touched = {r["contact_id"] for r in ctx.db.q(
         "SELECT pr.contact_id FROM outbox o JOIN proposals pr ON pr.id=o.proposal_id WHERE o.organization_id=? "
-        "AND o.at>=? AND o.status IN ('sent','shadow_sent','queued') AND pr.payload LIKE '%\"kind\": \"outreach\"%'",
+        "AND o.at>=? AND o.status IN ('sent','shadow_sent','queued') AND "
+        "(pr.payload LIKE '%\"kind\": \"outreach\"%' OR pr.payload LIKE '%\"kind\": \"check_in\"%')",
         (ctx.db.tenant, iso(since)))}
     replied, hot, opted_out = [], [], 0
     for cid in touched:
@@ -207,17 +284,19 @@ def report(ctx, since=None) -> dict:
             hot.append(f"{c['first_name']}" + (f" to {h['owner']}" if h["owner"] else " (rotating)"))
         if c["suppressed"]:
             opted_out += 1
-    totals = {"texted": 0, "drafts_need_consent": 0, "held_for_review": 0, "skipped": 0}
+    totals = {"texted": 0, "agent_check_ins": 0, "drafts_need_consent": 0, "held_for_review": 0, "skipped": 0}
     drafts = []
     for r in runs:
         k = loads(r["counts"]) or {}
         totals["texted"] += k.get("texted", 0)
+        totals["agent_check_ins"] += k.get("agent_check_ins", 0)
         totals["drafts_need_consent"] += k.get("drafts_need_consent", 0)
         totals["held_for_review"] += k.get("held_for_review", 0)
         totals["skipped"] += sum((k.get("skipped") or {}).values())
         drafts += k.get("drafts", [])
     names = sorted({r["campaign"] for r in runs})
-    line = (f"ROI outreach today ({', '.join(names) or 'no runs'}): {totals['texted']} texted, "
+    check_ins = f"{totals['agent_check_ins']} agent check-ins, " if totals["agent_check_ins"] else ""
+    line = (f"ROI outreach today ({', '.join(names) or 'no runs'}): {totals['texted']} texted, {check_ins}"
             f"{len(replied)} replied, {len(hot)} hot handed to agents, {opted_out} opted out, "
             f"{totals['drafts_need_consent']} drafts need consent.")
     if hot:

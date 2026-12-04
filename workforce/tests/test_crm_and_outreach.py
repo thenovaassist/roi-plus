@@ -105,7 +105,7 @@ def test_outreach_texts_within_budget_and_skips_the_right_people(s):
     assert c["texted"] == 5, "stops at the campaign's daily budget"
     texts = [m["body"] for m in s.ctx.db.q("SELECT body FROM messages WHERE direction='out'")]
     assert all("Sofia, the AI assistant for The Lightbourn Group" in t and "Reply STOP" in t for t in texts)
-    assert all("selling your home" in t for t in texts)
+    assert all("Not sure if this is still on your radar" in t and "thinking about selling" in t for t in texts)
     assert run["summary"].startswith("Sofia outreach, Sellers: 5 texted (shadow")
 
 
@@ -180,3 +180,98 @@ def test_a_quick_reply_to_outreach_is_not_missed(s):
     maestro.process(s.ctx)
     ins = [m["body"] for m in s.ctx.db.messages(cid, 10) if m["direction"] == "in"]
     assert ins == ["Who is this?"]
+
+
+# ---------------------------------------------------------------- ROI Outreach List, NEPQ brain, check-ins, consent mode
+
+def test_campaign_finds_the_roi_outreach_list_by_name(s):
+    crm = _team(s, n_consent=2, n_no_consent=0, list_id="77")
+    crm.lists = lambda: [{"id": "12", "name": "Sellers"}, {"id": "77", "name": "ROI Outreach List"}]
+    s.ctx.policy.data["outreach"]["campaigns"] = [{"name": "ROI Outreach", "crm_list_name": "roi outreach list",
+                                                   "kind": "auto", "daily_budget": 10}]
+    run = outreach.run_campaign(s.ctx, "ROI Outreach")
+    assert run["counts"]["texted"] == 2
+
+
+def test_missing_outreach_list_says_how_to_fix_it(s):
+    crm = _team(s)
+    crm.lists = lambda: []
+    s.ctx.policy.data["outreach"]["campaigns"] = [{"name": "ROI Outreach", "crm_list_name": "ROI Outreach List"}]
+    with pytest.raises(ValueError, match="Create it"):
+        outreach.run_campaign(s.ctx, "ROI Outreach")
+
+
+def test_auto_kind_reads_tags_and_stage():
+    camp = {"kind": "auto"}
+    assert outreach.lead_kind(camp, {"tags": ["Seller lead"]}) == "seller"
+    assert outreach.lead_kind(camp, {"stage": "Buyer - Active"}) == "buyer"
+    assert outreach.lead_kind(camp, {"tags": [], "stage": "Lead"}) == "reactivation"
+
+
+def _owned(s, crm, pid, first, *, quiet_days, assigned="11"):
+    crm.add_person(person(pid, first, f"915555{pid:04d}", tags=["sms consent"], assigned=assigned), "69")
+    p = crm.people_by[str(pid)]
+    p["last_activity"] = (s.clock.now() - timedelta(days=quiet_days)).isoformat()
+    p["created"] = (s.clock.now() - timedelta(days=60)).isoformat()
+
+
+def test_check_in_on_an_agents_quiet_lead_and_tell_the_agent(s):
+    crm = _team(s, n_consent=0, n_no_consent=0)
+    for a in s.ctx.policy.roster["agents"]:
+        if a["id"] == "carla":
+            a["crm_user_id"] = 11
+    _owned(s, crm, 300, "Quiet", quiet_days=20)
+    _owned(s, crm, 301, "Active", quiet_days=1)
+    run = outreach.run_campaign(s.ctx, "Sellers", limit=10)
+    assert run["counts"]["agent_check_ins"] == 1 and run["counts"]["skipped"].get("agent_working_lead") == 1
+    quiet = s.ctx.db.one("SELECT id FROM contacts WHERE first_name='Quiet'")["id"]
+    text = [m["body"] for m in s.ctx.db.messages(quiet, 5) if m["direction"] == "out"][0]
+    assert "make sure Carla got back to you" in text and "Sofia, the AI assistant" in text and "Reply STOP" in text
+    notice = s.ctx.db.one("SELECT payload FROM proposals WHERE agent='insight' AND contact_id=?", (quiet,))
+    body = json.loads(notice["payload"])
+    assert body["to"] == "carla" and "Sofia checked in with your lead Quiet (20 days without activity)" in body["text"]
+    assert "check-ins on agents' quiet leads" in run["summary"]
+
+
+def test_unanswered_client_message_counts_as_quiet_even_if_recent(s):
+    crm = _team(s, n_consent=0, n_no_consent=0)
+    for a in s.ctx.policy.roster["agents"]:
+        if a["id"] == "carla":
+            a["crm_user_id"] = 11
+    _owned(s, crm, 310, "Waiting", quiet_days=4)
+    cid = atlas.upsert_contact(s.ctx, to_contact(crm.people_by["310"], {"11": "carla"}))
+    s.ctx.db.update_contact(cid, last_inbound_at=(s.clock.now() - timedelta(days=2)).isoformat(), temperature="WARM")
+    assert outreach.owner_gone_quiet(s.ctx, s.ctx.db.contact(cid)), "the client wrote and nobody answered in a day"
+
+
+def test_inquiry_window_consent_mode_needs_the_setting(s):
+    from roi.agents.guardian import has_consent
+    cid = atlas.upsert_contact(s.ctx, {"crm_id": "500", "first_name": "Recent", "phone": "9155550500",
+                                       "created_at": (s.clock.now() - timedelta(days=20)).isoformat()})
+    old = atlas.upsert_contact(s.ctx, {"crm_id": "501", "first_name": "Old", "phone": "9155550501",
+                                       "created_at": (s.clock.now() - timedelta(days=400)).isoformat()})
+    assert not has_consent(s.ctx, s.ctx.db.contact(cid)), "recorded mode: nothing assumed"
+    s.ctx.policy.data["consent"]["mode"] = "inquiry_window"
+    assert has_consent(s.ctx, s.ctx.db.contact(cid)) and not has_consent(s.ctx, s.ctx.db.contact(old))
+
+
+def test_sofia_drafts_with_the_nepq_brain(s):
+    seen = {}
+
+    class CaptureLLM:
+        available = True
+        meter = None
+
+        def complete(self, tier, system, user, max_tokens=600, agent="", urgent=False):
+            seen["system"] = system
+            return "Got it. What would make spring the right time for you?"
+
+        def json(self, *a, **k):
+            return None
+
+    s.ctx.llm = CaptureLLM()
+    cid = s.lead(first_name="Kim", phone="9155550133", source="Website", inquiry_type="general")
+    s.wait(minutes=5)
+    s.reply(cid, "Probably in the spring")
+    assert "The NEPQ mindset, in text" in seen["system"] and "Pattern interrupt" in seen["system"]
+    assert "Connect" in seen["system"] and "Convert" in seen["system"] and "Close" in seen["system"]

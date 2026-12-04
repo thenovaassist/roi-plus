@@ -72,7 +72,13 @@ consent:
   sign_every_text: true
   # Automated proactive texts (first texts, cadence, nurture, outreach) need recorded consent. It is never assumed:
   consent_tags: ["sms consent", "text ok"]   # a CRM tag that records consent
-  consented_sources: []                      # BROKER_CONFIRM: lead sources whose forms collect texting consent              # later texts end with " - Sofia (AI), <team>" (plain hyphen keeps texts GSM-7)
+  consented_sources: []                      # BROKER_CONFIRM: lead sources whose forms collect texting consent
+  # recorded (default): only recorded consent. inquiry_window: ALSO leads who inquired in the last inquiry_days,
+  # and past clients within past_client_days of last activity. Switch only with the attorney's written OK.
+  mode: recorded
+  inquiry_days: 90
+  past_client_days: 540
+  past_client_stages: ["Past Client", "Closed"]              # later texts end with " - Sofia (AI), <team>" (plain hyphen keeps texts GSM-7)
   client_facing_identity: "Sofia, The Lightbourn Group"
   status: BROKER_CONFIRM
 
@@ -378,11 +384,14 @@ outreach:
   minutes_between_runs: 30
   page_size: 100
   cooldown_days: 30                # skip anyone texted in this many days
+  agent_lead_quiet_days: 14        # an agent's lead with no stage limit (nurture etc.) counts as quiet after this
   report_to: []                    # roster ids that get each day's summary by text, e.g. [isaiah]
   report_at: "18:00"               # local time for the daily summary
   team_email_domains: []           # e.g. ["@brianburds.com"]: team members are never prospected
   skip_tags: ["dnc", "do not contact", "do not call"]
   campaigns: []
+  # - {name: ROI Outreach, crm_list_name: "ROI Outreach List", kind: auto, window: ["09:00", "12:00"], daily_budget: 60}
   # - {name: Sellers, crm_list_id: "69", kind: seller, window: ["09:00", "12:00"], daily_budget: 80}
   # - {name: Past buyers, crm_list_id: "72", kind: reactivation, window: ["14:00", "17:00"], daily_budget: 40}
-  #   kind: seller | buyer | reactivation (picks Sofia's approved first text)
+  #   kind: seller | buyer | reactivation | auto (auto reads each lead's CRM tags and stage)
+  #   Leads an agent owns get the agent check-in text instead, only when the agent has gone quiet.

@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ..config import REPO
+from ..config import config_dir
 from . import guardian
 
 # First text and AI answer, worded as approved in "ROI AI Disclosure and Texting Consent: Broker Sign-off".
@@ -18,9 +18,10 @@ DISCLOSED = {
         "connect_first_message": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Got your message about {topic}. {q} Reply STOP to opt out.",
         "connect_on_request": "Hi {first}, this is Sofia with {team}{broker}. Got your message about {topic}. {q} Reply STOP to opt out.",
         "ai_answer": "Yes, I'm Sofia, an AI assistant for {team}. I can connect you with a licensed agent anytime. Want a call?",
-        "outreach_seller": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Are you still thinking about selling your home, or have plans changed? Reply STOP to opt out.",
-        "outreach_buyer": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Are you still looking for a home, or have plans changed? Reply STOP to opt out.",
-        "outreach_reactivation": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. It's been a while. Is buying or selling still on your radar this year? Reply STOP to opt out.",
+        "outreach_seller": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Not sure if this is still on your radar, but are you still thinking about selling, or did that change? Reply STOP to opt out.",
+        "outreach_buyer": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Not sure if the timing is still right, but are you still looking for a home, or did plans change? Reply STOP to opt out.",
+        "outreach_reactivation": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. It's been a while, so this may not be relevant anymore. Is a move anywhere on your radar this year? Reply STOP to opt out.",
+        "check_in": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. I wanted to make sure {agent} got back to you about {topic}. Did you two get a chance to connect? Reply STOP to opt out.",
         "broker": " with {name}",
         "signature": " - Sofia (AI), {team}",
     },
@@ -28,9 +29,10 @@ DISCLOSED = {
         "connect_first_message": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. Recibí tu mensaje sobre {topic}. {q} Responde STOP para cancelar.",
         "connect_on_request": "Hola {first}, soy Sofia de {team}{broker}. Recibí tu mensaje sobre {topic}. {q} Responde STOP para cancelar.",
         "ai_answer": "Sí, soy Sofia, una asistente de IA de {team}. Te puedo conectar con un agente con licencia cuando quieras. ¿Te llamamos?",
-        "outreach_seller": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. ¿Sigues pensando en vender tu casa o cambiaron los planes? Responde STOP para cancelar.",
-        "outreach_buyer": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. ¿Sigues buscando casa o cambiaron los planes? Responde STOP para cancelar.",
-        "outreach_reactivation": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. Hace tiempo que no hablamos. ¿Sigues pensando en comprar o vender este año? Responde STOP para cancelar.",
+        "outreach_seller": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. No sé si esto sigue en tus planes, pero ¿todavía piensas vender o cambió algo? Responde STOP para cancelar.",
+        "outreach_buyer": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. No sé si el momento sigue siendo el indicado, pero ¿todavía buscas casa o cambiaron los planes? Responde STOP para cancelar.",
+        "outreach_reactivation": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. Ha pasado tiempo, así que quizá ya no aplique. ¿Una mudanza está en tus planes este año? Responde STOP para cancelar.",
+        "check_in": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. Quería asegurarme de que {agent} te haya contactado sobre {topic}. ¿Ya pudieron hablar? Responde STOP para cancelar.",
         "broker": " con {name}",
         "signature": " - Sofia (IA), {team}",
     },
@@ -86,8 +88,11 @@ T = {
 
 
 def _brain() -> str:
-    p = REPO / "docs" / "02_CONVERSATION_BRAIN.md"
-    return p.read_text() if p.exists() else ""
+    """The Conversation Brain (Connect, Convert, Close; NEPQ principles). Every model draft is written with it."""
+    p = config_dir() / "brain" / "conversation_brain.md"
+    if not p.exists():
+        raise FileNotFoundError(f"Conversation Brain missing at {p}: Sofia will not draft without it")
+    return p.read_text()
 
 
 def compose(ctx, contact, kind: str, question: str | None = None, extra: dict | None = None) -> str:
@@ -109,9 +114,14 @@ def compose(ctx, contact, kind: str, question: str | None = None, extra: dict | 
     if kind == "ai_answer":
         return d["ai_answer"].format(team=team)
     if kind == "outreach":
-        # Outreach first texts are fixed, approved wording too (property-centered, no claims, opt-out included).
+        # Outreach first texts are fixed, approved wording too (NEPQ-style detached opener, one question, opt-out).
         key = f"outreach_{extra.get('kind', 'seller')}"
         text = d.get(key, d["outreach_seller"]).format(first=first, team=team, broker=broker)
+        return re.sub(r"\s+", " ", text).strip()
+    if kind == "check_in":
+        # The lead belongs to one of our agents and has gone quiet: Sofia checks in on the agent's behalf.
+        text = d["check_in"].format(first=first, team=team, broker=broker, agent=extra.get("agent", "your agent"),
+                                    topic=extra.get("topic") or ("your home search" if lang == "en" else "tu búsqueda de casa"))
         return re.sub(r"\s+", " ", text).strip()
     if kind == "cadence":
         options = tmpl["cadence"]
@@ -162,8 +172,10 @@ def send(ctx, contact_id: str, kind: str, question: str | None = None, extra: di
     payload = {"text": text, "channel": "sms", "kind": kind}
     if extra and extra.get("handoff_id"):
         payload["handoff_id"] = extra["handoff_id"]
-    if kind == "outreach":
+    if kind in ("outreach", "check_in"):
         payload["campaign"] = (extra or {}).get("campaign")
+    if kind == "check_in":
+        payload["owner"] = (extra or {}).get("owner")
     res = ctx.propose("sofia", "client_message", contact_id, payload, trace_id)
     label = {"ALLOW": "drafted + " + (res["result"]["status"] if res["result"] else ""),
              "REVIEW": "sent to human review", "DENY": "blocked"}[res["decision"]]

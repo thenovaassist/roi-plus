@@ -32,3 +32,12 @@ baton:
   escalation_contacts:
   - isaiah
   - isacc
+outreach:
+  auto: false            # turn on once the ROI Outreach List exists in FUB and a day of shadow runs looks right
+  report_to: [isaiah]
+  campaigns:
+  - name: ROI Outreach
+    crm_list_name: ROI Outreach List
+    kind: auto
+    window: ["09:00", "12:00"]
+    daily_budget: 60
