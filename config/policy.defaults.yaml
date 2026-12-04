@@ -69,7 +69,10 @@ consent:
   # first_message (recommended) | on_request | human_approved_only. Live client texting is blocked until set.
   ai_disclosure: REQUIRED_DECISION
   broker_name: null                  # sponsoring broker's TREC-registered name; live texting blocked until set
-  sign_every_text: true              # later texts end with " - Sofia (AI), <team>" (plain hyphen keeps texts GSM-7)
+  sign_every_text: true
+  # Automated proactive texts (first texts, cadence, nurture, outreach) need recorded consent. It is never assumed:
+  consent_tags: ["sms consent", "text ok"]   # a CRM tag that records consent
+  consented_sources: []                      # BROKER_CONFIRM: lead sources whose forms collect texting consent              # later texts end with " - Sofia (AI), <team>" (plain hyphen keeps texts GSM-7)
   client_facing_identity: "Sofia, The Lightbourn Group"
   status: BROKER_CONFIRM
 
@@ -127,7 +130,7 @@ baton:
   escalation_contacts: ["isaiah", "isacc"]
   incident_if_no_owner_at_minute: 15     # matches client_care.owner_assigned_within_minutes
   critical_page_at_minute: 30             # phone call to escalation contacts
-  alert_channels: [fub_task, fub_note, sms_to_agent, voice_call_press_1]
+  alert_channels: [crm_task, crm_note, sms_to_agent, voice_call_press_1]
   accept_methods: [claim_in_fub, reply_1, press_1]
   after_accept:
     first_call_attempt_logged_within_minutes: 5
@@ -364,3 +367,22 @@ model_routing:
       long: {input: 0.50, cache_write: 0.625, cache_read: 0.05, output: 2.50}
     claude-sonnet-5-5: {input: 2.0, cache_write: 2.5, cache_read: 0.10, output: 10.0}
     claude-opus-5-5: {input: 4.0, cache_write: 5.0, cache_read: 0.20, output: 20.0}
+
+# ---------------------------------------------------------------------------
+# Sofia outreach (the old isaiah-agent prospecting loop, on the Workforce)
+# ---------------------------------------------------------------------------
+outreach:
+  auto: false                      # true: the scheduler runs each campaign inside its window, on its own
+  daily_total_cap: 200             # outreach first texts per team per day, all campaigns
+  batch_per_run: 20                # per pass, so texts spread across the window
+  minutes_between_runs: 30
+  page_size: 100
+  cooldown_days: 30                # skip anyone texted in this many days
+  report_to: []                    # roster ids that get each day's summary by text, e.g. [isaiah]
+  report_at: "18:00"               # local time for the daily summary
+  team_email_domains: []           # e.g. ["@brianburds.com"]: team members are never prospected
+  skip_tags: ["dnc", "do not contact", "do not call"]
+  campaigns: []
+  # - {name: Sellers, crm_list_id: "69", kind: seller, window: ["09:00", "12:00"], daily_budget: 80}
+  # - {name: Past buyers, crm_list_id: "72", kind: reactivation, window: ["14:00", "17:00"], daily_budget: 40}
+  #   kind: seller | buyer | reactivation (picks Sofia's approved first text)

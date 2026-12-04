@@ -4,8 +4,11 @@
   roi roy start [--answers f.yaml]   Roy interviews a new team and writes its settings
   roi roy approve --by NAME          approve Roy's draft settings
   roi vault set NAME | list | revoke NAME | log
-  roi fub whoami                     test the FUB API key (read-only)
-  roi fub pull --limit 25            read recent FUB people into ROI (shadow, no writes)
+  roi crm whoami                     test the team's CRM key (read-only). `roi fub ...` still works
+  roi crm pull --limit 25            read recent CRM people into ROI (shadow, no writes)
+  roi outreach lists                 the CRM's lists (smart lists), with ids for outreach.campaigns
+  roi outreach run --campaign NAME   one Sofia outreach pass now, then its summary
+  roi outreach report                what outreach did today: texted, replies, hot handoffs, drafts
   roi run [--once] [--interval 30]   process one team's events and timers (single process)
   roi work [--workers 4]             always-on worker pool for every team (needs ROI_DATABASE_URL, Postgres)
   roi report                         Insight report from the local database
@@ -38,7 +41,7 @@ from .util import Clock, iso
 from .vault import Vault, VaultError
 
 
-def _ctx(tenant: str, with_fub=False) -> Ctx:
+def _ctx(tenant: str, with_crm=False) -> Ctx:
     policy = Policy.load(tenant)
     vault = Vault(tenant)
     key = None
@@ -49,9 +52,11 @@ def _ctx(tenant: str, with_fub=False) -> Ctx:
     llm = LLM(key, policy.get("model_routing.models", {}))
     target = os.environ.get("ROI_DATABASE_URL") or (tenant_dir(tenant) / "roi.db")
     ctx = Ctx(db=DB(target, tenant), policy=policy, clock=Clock(), llm=llm, vault=vault)
-    if with_fub:
-        from .fub import FUB
-        ctx.fub = FUB(vault.get("FUB_API_KEY", "atlas"), vault.get("FUB_SYSTEM", "atlas"), vault.get("FUB_SYSTEM_KEY", "atlas"))
+    if with_crm:
+        from .crm import connect
+        ctx.crm = connect(policy, vault)
+        if ctx.crm is None:
+            sys.exit("No CRM key stored for this team. Run: roi vault set FUB_API_KEY (or the key for crm.provider)")
     return ctx
 
 
@@ -69,7 +74,10 @@ def main(argv=None):
     r = sp.add_parser("roy"); r.add_argument("action", choices=["start", "approve", "status"])
     r.add_argument("--answers"); r.add_argument("--by", default="")
     v = sp.add_parser("vault"); v.add_argument("action", choices=["set", "list", "revoke", "log"]); v.add_argument("name", nargs="?")
-    f = sp.add_parser("fub"); f.add_argument("action", choices=["whoami", "pull"]); f.add_argument("--limit", type=int, default=25)
+    for name in ("crm", "fub"):
+        f = sp.add_parser(name); f.add_argument("action", choices=["whoami", "pull"]); f.add_argument("--limit", type=int, default=25)
+    o = sp.add_parser("outreach"); o.add_argument("action", choices=["lists", "run", "report"])
+    o.add_argument("--campaign"); o.add_argument("--limit", type=int)
     wk = sp.add_parser("work"); wk.add_argument("--workers", type=int, default=int(os.environ.get("ROI_WORKERS", "4")))
     wk.add_argument("--tick", type=float, default=30, help="seconds between timer runs")
     rn = sp.add_parser("run"); rn.add_argument("--once", action="store_true"); rn.add_argument("--interval", type=int, default=30)
@@ -99,9 +107,9 @@ def main(argv=None):
             print("Screenshot:", snd.inspect(args.person)); snd.close()
         else:
             if not args.person: sys.exit("--person FUB_PERSON_ID required")
-            ctx = _ctx(args.tenant, with_fub=True)
-            person = ctx.fub._req("GET", f"/people/{args.person}")
-            phones = {p.get("value") for p in person.get("phones", [])}
+            ctx = _ctx(args.tenant, with_crm=True)
+            person = ctx.crm.person(args.person)
+            phones = {p.get("number") for p in person.get("phones", [])}
             from .agents.atlas import _norm_phone
             phones = {_norm_phone(x) for x in phones if x}
             safe = set(policy.get("fub_ui.safe_list", []) or [])
@@ -167,27 +175,41 @@ def main(argv=None):
                 print(e)
         return
 
-    if args.cmd == "fub":
-        ctx = _ctx(args.tenant, with_fub=True)
+    if args.cmd in ("crm", "fub"):
+        ctx = _ctx(args.tenant, with_crm=True)
         if args.action == "whoami":
-            me = ctx.fub.me()
-            print(json.dumps({k: me.get(k) for k in ("id", "name", "email", "role")}, indent=2))
+            print(json.dumps(ctx.crm.whoami(), indent=2))
             return
-        from .fub import person_to_contact
-        people = ctx.fub.people(limit=args.limit)
-        users = {u.get("id"): u for u in ctx.fub.users()}
-        roster_by_fub = {a.get("fub_user_id"): a["id"] for a in ctx.policy.agents()}
+        from .agents.atlas import roster_by_crm_user
+        from .crm import to_contact
+        people = ctx.crm.people(limit=args.limit)
+        users = ctx.crm.users()
+        by_user = roster_by_crm_user(ctx.policy)
         for p in people:
-            m = person_to_contact(p)
-            contact = {"fub_id": m["fub_id"], "first_name": m["first_name"], "last_name": m["last_name"],
-                       "phone": m["phone"], "email": m["email"], "source": m["source"], "stage": m["stage"],
-                       "owner": roster_by_fub.get(m["owner_fub_user"]), "created_at": m["created"],
-                       "last_human_activity_at": m["last_activity"]}
-            maestro.emit(ctx, "fub.person", None, {"contact": contact})
-        print(f"Queued {len(people)} FUB people. Run `roi run --once` to process them in shadow mode.")
-        if not roster_by_fub:
-            print("Tip: add fub_user_id to each agent in roster.yaml so ROI knows who owns each lead.")
-            print("FUB users:", ", ".join(f"{u.get('name')}={uid}" for uid, u in users.items()))
+            maestro.emit(ctx, "fub.person", None, {"contact": to_contact(p, by_user)})
+        print(f"Queued {len(people)} {ctx.crm.provider} people. Run `roi run --once` to process them in shadow mode.")
+        if not by_user:
+            print("Tip: add crm_user_id to each person in roster.yaml so ROI knows who owns each lead.")
+            print("CRM users:", ", ".join(f"{u['name']}={u['id']}" for u in users))
+        return
+
+    if args.cmd == "outreach":
+        from . import outreach
+        ctx = _ctx(args.tenant, with_crm=args.action != "report")
+        if args.action == "lists":
+            for l in ctx.crm.lists():
+                print(f"{l['id']:>8}  {l['name']}")
+        elif args.action == "run":
+            if not args.campaign:
+                sys.exit("--campaign NAME required. Campaigns: " + ", ".join(c["name"] for c in outreach.campaigns(ctx)))
+            run = outreach.run_campaign(ctx, args.campaign, limit=args.limit)
+            _print_log(ctx)
+            print("\n" + run["summary"])
+        else:
+            r = outreach.report(ctx)
+            print(r["summary"])
+            for d in r["drafts"][:20]:
+                print(f"  needs consent: {d['name']}  {d.get('link') or ''}\n    draft: {d['text']}")
         return
 
     if args.cmd == "work":
@@ -202,7 +224,7 @@ def main(argv=None):
     if args.cmd == "run":
         if roy.status(args.tenant) not in ("approved",):
             sys.exit("Settings are not approved yet. Run `roi roy approve --by NAME` first.")
-        ctx = _ctx(args.tenant, with_fub=bool(Vault(args.tenant).get("FUB_API_KEY", "atlas")))
+        ctx = _ctx(args.tenant, with_crm=bool(Vault(args.tenant).get("FUB_API_KEY", "atlas")))
         texting_live = (ctx.policy.mode != "shadow" and "client_message" in (ctx.policy.get("courier.live_capabilities") or [])
                         and ctx.policy.get("courier.client_message_provider") == "fub_ui")
         if texting_live:
@@ -210,13 +232,15 @@ def main(argv=None):
             ctx.sender = FubUISender(ctx.policy)
         print(f"ROI running for {args.tenant} in {ctx.policy.mode} mode"
               f"{' with FUB texting ON (safe list only until mode=live)' if texting_live else ''}. Ctrl+C to stop.")
+        from . import outreach
         from .agents import atlas, courier
         while True:
             mark = len(ctx.log)
-            if ctx.fub:
+            if ctx.crm:
                 atlas.watch_handoffs(ctx)
-                atlas.poll_fub_replies(ctx)
+                atlas.poll_replies(ctx)
             maestro.tick(ctx)
+            outreach.tick(ctx)
             maestro.process(ctx)
             courier.drain(ctx)
             _print_log(ctx, mark)
@@ -246,10 +270,11 @@ def main(argv=None):
 
 
 def run_cli():
+    from .crm import CRMError
     from .fub import FUBError
     try:
         main()
-    except (FUBError, VaultError) as e:
+    except (FUBError, CRMError, VaultError, ValueError, RuntimeError) as e:
         sys.exit(f"roi: {e}")
     except KeyboardInterrupt:
         print("\nStopped.")

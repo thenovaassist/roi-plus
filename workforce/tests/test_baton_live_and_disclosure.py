@@ -8,31 +8,7 @@ from roi.providers.twilio import Twilio, TwilioError, e164, segments
 
 # ---------------------------------------------------------------- fakes
 
-class FakeTwilio:
-    def __init__(self):
-        self.sent = []
-
-    def send_sms(self, from_, to, body, status_callback=None):
-        self.sent.append({"from": from_, "to": to, "body": body})
-        return {"sid": f"SM{len(self.sent):04d}", "status": "queued", "segments": segments(body)}
-
-
-class FakeFUB:
-    def __init__(self):
-        self.people, self.calls_by, self.texts_by, self.logged = {}, {}, {}, []
-
-    def person(self, pid):
-        return self.people.get(str(pid), {"id": pid})
-
-    def calls(self, pid, limit=10):
-        return self.calls_by.get(str(pid), [])
-
-    def text_messages(self, pid, limit=10):
-        return self.texts_by.get(str(pid), [])
-
-    def log_text(self, pid, message, to_number, from_number, is_incoming=False):
-        self.logged.append((pid, message, to_number))
-        return {"id": len(self.logged)}
+from fakes import FakeCRM, FakeTwilio
 
 
 def _baton_live(s):
@@ -44,7 +20,7 @@ def _baton_live(s):
     fub_ids = {"carla": 11, "bryan": 12, "victoria": 13, "jacob": 14, "marian": 15, "isaiah": 1, "isacc": 2}
     for a in s.ctx.policy.roster["agents"] + s.ctx.policy.roster["team_leads"]:
         if a["id"] in fub_ids:
-            a["fub_user_id"] = fub_ids[a["id"]]
+            a["crm_user_id"] = fub_ids[a["id"]]
             a["phone"] = f"915555{fub_ids[a['id']]:04d}"
     s.ctx.twilio = FakeTwilio()
     return s.ctx.twilio
@@ -86,7 +62,7 @@ def test_segments_gsm_vs_spanish_accents():
 
 def test_baton_alerts_go_out_by_twilio_and_clients_stay_in_shadow(s):
     tw = _baton_live(s)
-    cid = s.lead(first_name="Maria", phone="9155550101", source="Instagram", fub_id="900",
+    cid = s.lead(first_name="Maria", phone="9155550101", source="Instagram", crm_id="900",
                  message="Can I see the house in 79928 this weekend? 3 bed under 310k")
     alerts = _outbox(s, "agent_alert")
     assert alerts and all(a["status"] == "sent" for a in alerts)
@@ -111,13 +87,13 @@ def test_alert_to_agent_without_phone_fails_loudly(s):
 
 def test_fub_claim_stops_rotation(s):
     _baton_live(s)
-    fub = FakeFUB()
-    s.ctx.fub = fub
-    fub.people["901"] = {"id": 901, "assignedUserId": 2}  # pond owner before the handoff
-    cid = s.lead(first_name="Ana", phone="9155550102", fub_id="901", message="Can you call me today?")
+    fub = FakeCRM()
+    s.ctx.crm = fub
+    fub.people_by["901"] = {"crm_id": "901", "assigned_user_id": "2"}  # pond owner before the handoff
+    cid = s.lead(first_name="Ana", phone="9155550102", crm_id="901", message="Can you call me today?")
     assert atlas.watch_handoffs(s.ctx) == 0, "first look records who owned the lead"
     s.wait(minutes=1)
-    fub.people["901"] = {"id": 901, "assignedUserId": 12}  # Bryan claims it in FUB
+    fub.people_by["901"] = {"crm_id": "901", "assigned_user_id": "12"}  # Bryan claims it in FUB
     assert atlas.watch_handoffs(s.ctx) == 1
     maestro.process(s.ctx)
     h = s.ctx.db.one("SELECT * FROM handoffs WHERE contact_id=?", (cid,))
@@ -130,13 +106,13 @@ def test_fub_claim_stops_rotation(s):
 
 def test_fub_call_logs_first_call_and_pauses_sofia(s):
     _baton_live(s)
-    fub = FakeFUB()
-    s.ctx.fub = fub
-    cid = s.lead(first_name="Tom", phone="9155550103", fub_id="902", message="Can you call me?")
+    fub = FakeCRM()
+    s.ctx.crm = fub
+    cid = s.lead(first_name="Tom", phone="9155550103", crm_id="902", message="Can you call me?")
     atlas.watch_handoffs(s.ctx)
     s.wait(minutes=2)
     at = (s.clock.now()).isoformat()
-    fub.calls_by["902"] = [{"id": 77, "userId": 11, "created": at, "isIncoming": False}]
+    fub.calls_by["902"] = [{"id": "77", "user_id": "11", "created": at, "incoming": False}]
     assert atlas.watch_handoffs(s.ctx) == 1
     maestro.process(s.ctx)
     h = s.ctx.db.one("SELECT * FROM handoffs WHERE contact_id=?", (cid,))
@@ -146,11 +122,11 @@ def test_fub_call_logs_first_call_and_pauses_sofia(s):
 
 def test_calls_before_the_handoff_and_by_strangers_are_ignored(s):
     _baton_live(s)
-    fub = FakeFUB()
-    s.ctx.fub = fub
-    cid = s.lead(first_name="Eva", phone="9155550104", fub_id="903", message="Can you call me?")
+    fub = FakeCRM()
+    s.ctx.crm = fub
+    cid = s.lead(first_name="Eva", phone="9155550104", crm_id="903", message="Can you call me?")
     old = (s.clock.now() - timedelta(days=3)).isoformat()
-    fub.calls_by["903"] = [{"id": 1, "userId": 11, "created": old}, {"id": 2, "userId": 999, "created": s.clock.now().isoformat()}]
+    fub.calls_by["903"] = [{"id": "1", "user_id": "11", "created": old}, {"id": "2", "user_id": "999", "created": s.clock.now().isoformat()}]
     atlas.watch_handoffs(s.ctx)
     assert atlas.watch_handoffs(s.ctx) == 0
 
@@ -235,15 +211,15 @@ def _texting_live(s, safe):
     p.data["consent"]["broker_name"] = "Example Realty"
     p.data["courier"]["live_capabilities"] = ["agent_alert", "client_message"]
     p.data["courier"]["safe_list"] = safe
-    s.ctx.fub = FakeFUB()
+    s.ctx.crm = FakeCRM()
     return tw
 
 
 def test_before_full_live_only_safe_list_numbers_get_client_texts(s):
     tw = _texting_live(s, safe=["+19155550133"])
-    ok = s.lead(first_name="Kim", phone="9155550133", source="Website", inquiry_type="general", fub_id="950")
-    no = s.lead(first_name="Lee", phone="9155550144", source="Website", inquiry_type="general", fub_id="951")
+    ok = s.lead(first_name="Kim", phone="9155550133", source="Website", inquiry_type="general", crm_id="950")
+    no = s.lead(first_name="Lee", phone="9155550144", source="Website", inquiry_type="general", crm_id="951")
     assert [m["to"] for m in tw.sent] == ["+19155550133"]
-    assert s.ctx.fub.logged and s.ctx.fub.logged[0][0] == "950", "sent texts are logged on the FUB timeline"
+    assert s.ctx.crm.logged and s.ctx.crm.logged[0][0] == "950", "sent texts are logged on the CRM timeline"
     st = s.ctx.db.one("SELECT status, detail FROM outbox WHERE contact_id=? AND capability='client_message'", (no,))
     assert st["status"] == "blocked" and "NOT_ON_SAFE_LIST_BEFORE_LIVE" in st["detail"]

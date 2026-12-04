@@ -16,6 +16,10 @@ The AI operations team for real estate teams: an app agents use every day, and a
 - [x] Worker pool: `roi work --workers N`, SKIP LOCKED claims, one contact per worker at a time, one scheduler leader, crashed-worker recovery
 - [x] AI budget enforced per team, every model call priced and logged to `workforce.usage`
 - [x] Tests pass on SQLite and Postgres
-- [ ] Phase 2 (Connect): Jarvis write actions become proposals, one FUB sync, Twilio through Courier, Vault on Supabase
+- [x] Baton live-ready: Twilio agent alerts; CRM claims and calls stop rotation
+- [x] Approved AI disclosure wording enforced by Guardian; consent never assumed
+- [x] CRM adapter layer (Follow Up Boss first) so the same Workforce serves BoldTrail and Lofty teams
+- [x] Sofia outreach campaigns with run and daily summaries
+- [ ] Next: BoldTrail and Lofty adapters, National DNC check, live floor on Supabase, Jarvis actions as proposals
 
 See `CLAUDE.md` for rules and commands, `docs/workforce/00_MASTER.md` for the agent org chart.

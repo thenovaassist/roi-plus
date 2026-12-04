@@ -73,6 +73,7 @@ class Sim:
     # actions
     def lead(self, **contact):
         msg = contact.pop("message", None)
+        contact.setdefault("consent_sms", 1)  # simulated leads come from forms with the consent checkbox
         ev = maestro.emit(self.ctx, "lead.created", None, {"contact": contact, "message": msg})
         maestro.process(self.ctx)
         return self.ctx.db.one("SELECT contact_id FROM events WHERE id=?", (ev,))["contact_id"]

@@ -23,15 +23,15 @@ from .util import dumps, iso, new_id
 
 SQLITE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS contacts (
-  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, crm_contact_id TEXT, fub_id TEXT, first_name TEXT, last_name TEXT,
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, crm_contact_id TEXT, crm_id TEXT, first_name TEXT, last_name TEXT,
   phone TEXT, email TEXT, owner TEXT, source TEXT, stage TEXT, inquiry_type TEXT,
   language TEXT DEFAULT 'en', temperature TEXT, temp_reasons TEXT,
-  consent_sms INTEGER DEFAULT 1, suppressed INTEGER DEFAULT 0, paused_until TEXT,
+  consent_sms INTEGER DEFAULT 0, suppressed INTEGER DEFAULT 0, paused_until TEXT,
   last_human_activity_at TEXT, last_inbound_at TEXT, last_touch_at TEXT,
   cadence_step INTEGER DEFAULT 0, next_cadence_at TEXT, next_check_at TEXT, unanswered INTEGER DEFAULT 0,
   created_at TEXT, updated_at TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_contacts_fub ON contacts(organization_id, fub_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_contacts_crm ON contacts(organization_id, crm_id);
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT, contact_id TEXT, direction TEXT,
   channel TEXT, author TEXT, body TEXT, at TEXT
@@ -72,6 +72,10 @@ CREATE TABLE IF NOT EXISTS switches (
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT, at TEXT, actor TEXT, action TEXT,
   contact_id TEXT, trace_id TEXT, detail TEXT
+);
+CREATE TABLE IF NOT EXISTS outreach_runs (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, campaign TEXT, started_at TEXT, finished_at TEXT,
+  mode TEXT, counts TEXT, summary TEXT
 );
 CREATE TABLE IF NOT EXISTS usage (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,

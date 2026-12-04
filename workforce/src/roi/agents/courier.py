@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..util import dumps, iso, new_id
 
-REAL_PROVIDERS = {"fub_note", "fub_task", "fub_assign"}
+REAL_PROVIDERS = {"crm_note", "crm_task", "crm_assign"}
 
 
 def execute(ctx, proposal_id, agent, capability, contact_id, payload):
@@ -20,9 +20,9 @@ def execute(ctx, proposal_id, agent, capability, contact_id, payload):
             from ..fub_ui import safe_to_send
             ok, why = safe_to_send(ctx, db.contact(contact_id))
             status, ref, detail = ("queued", f"fubui:{oid}", {"provider": "fub_ui"}) if ok else ("blocked", "", {"why": why})
-        elif capability in REAL_PROVIDERS and ctx.fub:
+        elif capability in REAL_PROVIDERS and ctx.crm:
             try:
-                ref = _call_fub(ctx, capability, contact_id, payload)
+                ref = _call_crm(ctx, capability, contact_id, payload)
                 status, detail = "sent", {}
             except Exception as e:
                 status, detail = "failed", {"error": str(e)[:300]}
@@ -78,25 +78,26 @@ def _twilio_client_text(ctx, contact, payload):
         r = _twilio(ctx).send_sms(frm, to, payload["text"])
     except Exception as e:
         return "failed", "", {"error": str(e)[:300]}
-    if ctx.fub and contact.get("fub_id"):
-        try:  # keep FUB the agents' single timeline; a failed log never un-sends the text
-            ctx.fub.log_text(contact["fub_id"], payload["text"], to, frm)
+    if ctx.crm and contact.get("crm_id"):
+        try:  # keep the CRM the agents' single timeline; a failed log never un-sends the text
+            ctx.crm.log_text(contact["crm_id"], payload["text"], to, frm)
         except Exception as e:
-            ctx.say("courier", f"Text sent but not logged in FUB: {e}", contact["id"])
+            ctx.say("courier", f"Text sent but not logged in the CRM: {e}", contact["id"])
     return "sent", f"twilio:{r['sid']}", {"provider": "twilio", "segments": r["segments"]}
 
 
-def _call_fub(ctx, capability, contact_id, payload):
+def _call_crm(ctx, capability, contact_id, payload):
     c = ctx.db.contact(contact_id)
-    if not c or not c["fub_id"]:
-        raise RuntimeError("contact has no FUB id")
-    if capability == "fub_note":
-        r = ctx.fub.add_note(c["fub_id"], payload.get("subject", "ROI"), payload["body"])
-    elif capability == "fub_task":
-        r = ctx.fub.add_task(c["fub_id"], payload["name"], payload["due"], payload.get("fub_user_id"))
+    if not c or not c["crm_id"]:
+        raise RuntimeError("contact has no CRM id")
+    user = payload.get("crm_user_id", payload.get("fub_user_id"))
+    if capability == "crm_note":
+        r = ctx.crm.add_note(c["crm_id"], payload.get("subject", "ROI"), payload["body"])
+    elif capability == "crm_task":
+        r = ctx.crm.add_task(c["crm_id"], payload["name"], payload["due"], user)
     else:
-        r = ctx.fub.assign(c["fub_id"], payload["fub_user_id"])
-    return f"fub:{r.get('id', '?')}"
+        r = ctx.crm.assign(c["crm_id"], user)
+    return f"{ctx.crm.provider}:{r or '?'}"
 
 
 PRIORITY_KINDS = {"holding": 0, "reply": 1, "slots": 1, "connect": 2, "cadence": 3, "nurture": 4}
@@ -129,11 +130,11 @@ def drain(ctx, max_sends: int = 1) -> int:
             ctx.db.x("UPDATE outbox SET status='cancelled', detail=? WHERE id=?", (dumps({"why": hard}), r["id"]))
             ctx.say("courier", f"Queued text cancelled before sending ({', '.join(hard)})", r["contact_id"])
             continue
-        if not contact["fub_id"]:
+        if not contact["crm_id"]:
             ctx.db.x("UPDATE outbox SET status='failed', detail=? WHERE id=?", (dumps({"why": "NO_FUB_ID"}), r["id"]))
             continue
         try:
-            res = sender.send(contact["fub_id"], payload["text"], r["id"])
+            res = sender.send(contact["crm_id"], payload["text"], r["id"])
             status = res["status"]
             if status == "unknown":
                 status = _reconcile(ctx, contact, payload["text"])
@@ -154,11 +155,11 @@ def drain(ctx, max_sends: int = 1) -> int:
 
 def _reconcile(ctx, contact, text) -> str:
     """Before any retry: ask FUB whether the text actually exists on the lead's record."""
-    if not ctx.fub:
+    if not ctx.crm:
         return "unknown"
     try:
-        for m in ctx.fub.text_messages(contact["fub_id"], limit=10):
-            if (m.get("message") or "").strip()[:60] == text.strip()[:60]:
+        for m in ctx.crm.texts(contact["crm_id"], limit=10):
+            if (m.get("body") or "").strip()[:60] == text.strip()[:60]:
                 return "sent"
     except Exception:
         return "unknown"

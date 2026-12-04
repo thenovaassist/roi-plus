@@ -19,7 +19,7 @@ class Ctx:
     llm: LLM
     vault: Vault | None = None
     log: list = field(default_factory=list)  # human-readable timeline (simulator and CLI)
-    fub: object = None
+    crm: object = None     # the team's CRM adapter (roi.crm); Atlas reads, Courier writes
     sender: object = None  # FUB screen-sender (Courier's texting tool), only when enabled
     twilio: object = None  # Twilio client; Courier builds it from the Vault on first live send
 

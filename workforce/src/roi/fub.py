@@ -89,7 +89,7 @@ def person_to_contact(p: dict) -> dict:
     phones = p.get("phones") or []
     emails = p.get("emails") or []
     return {
-        "fub_id": str(p.get("id")),
+        "crm_id": str(p.get("id")),
         "first_name": p.get("firstName") or "",
         "last_name": p.get("lastName") or "",
         "phone": phones[0].get("value") if phones else None,

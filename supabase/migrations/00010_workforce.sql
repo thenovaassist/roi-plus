@@ -25,7 +25,7 @@ create table if not exists workforce.contacts (
   id                      text primary key,
   organization_id         text not null references public.organizations(slug) on delete cascade on update cascade,
   crm_contact_id          uuid,                 -- public.contacts.id, linked in phase 2
-  fub_id                  text,
+  crm_id                  text,
   first_name              text,
   last_name               text,
   phone                   text,
@@ -37,7 +37,7 @@ create table if not exists workforce.contacts (
   language                text default 'en',
   temperature             text,
   temp_reasons            text,
-  consent_sms             integer default 1,
+  consent_sms             integer default 0,   -- no automated texts until consent is recorded
   suppressed              integer default 0,
   paused_until            timestamptz,
   last_human_activity_at  timestamptz,
@@ -50,7 +50,7 @@ create table if not exists workforce.contacts (
   created_at              timestamptz,
   updated_at              timestamptz
 );
-create unique index if not exists ux_wf_contacts_fub on workforce.contacts(organization_id, fub_id);
+create unique index if not exists ux_wf_contacts_crm on workforce.contacts(organization_id, crm_id);
 create index if not exists ix_wf_contacts_cadence on workforce.contacts(organization_id, temperature, next_cadence_at) where suppressed = 0;
 create index if not exists ix_wf_contacts_check on workforce.contacts(organization_id, next_check_at) where suppressed = 0;
 create index if not exists ix_wf_contacts_phone on workforce.contacts(organization_id, phone);
@@ -204,6 +204,21 @@ create table if not exists workforce.audit (
 );
 create index if not exists ix_wf_audit_contact on workforce.audit(organization_id, contact_id, id);
 create index if not exists ix_wf_audit_action on workforce.audit(organization_id, action);
+
+-- ------------------------------------------------------------
+-- Sofia outreach runs: what each campaign pass did, for the summary and the daily report.
+-- ------------------------------------------------------------
+create table if not exists workforce.outreach_runs (
+  id               text primary key,
+  organization_id  text not null references public.organizations(slug) on delete cascade on update cascade,
+  campaign         text,
+  started_at       timestamptz,
+  finished_at      timestamptz,
+  mode             text,
+  counts           jsonb,
+  summary          text
+);
+create index if not exists ix_wf_outreach_runs on workforce.outreach_runs(organization_id, started_at);
 
 -- ------------------------------------------------------------
 -- Model usage: one row per model call. Budget checks and billing read this.

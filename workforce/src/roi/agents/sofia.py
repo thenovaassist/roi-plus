@@ -18,6 +18,9 @@ DISCLOSED = {
         "connect_first_message": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Got your message about {topic}. {q} Reply STOP to opt out.",
         "connect_on_request": "Hi {first}, this is Sofia with {team}{broker}. Got your message about {topic}. {q} Reply STOP to opt out.",
         "ai_answer": "Yes, I'm Sofia, an AI assistant for {team}. I can connect you with a licensed agent anytime. Want a call?",
+        "outreach_seller": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Are you still thinking about selling your home, or have plans changed? Reply STOP to opt out.",
+        "outreach_buyer": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. Are you still looking for a home, or have plans changed? Reply STOP to opt out.",
+        "outreach_reactivation": "Hi {first}, this is Sofia, the AI assistant for {team}{broker}. It's been a while. Is buying or selling still on your radar this year? Reply STOP to opt out.",
         "broker": " with {name}",
         "signature": " - Sofia (AI), {team}",
     },
@@ -25,6 +28,9 @@ DISCLOSED = {
         "connect_first_message": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. Recibí tu mensaje sobre {topic}. {q} Responde STOP para cancelar.",
         "connect_on_request": "Hola {first}, soy Sofia de {team}{broker}. Recibí tu mensaje sobre {topic}. {q} Responde STOP para cancelar.",
         "ai_answer": "Sí, soy Sofia, una asistente de IA de {team}. Te puedo conectar con un agente con licencia cuando quieras. ¿Te llamamos?",
+        "outreach_seller": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. ¿Sigues pensando en vender tu casa o cambiaron los planes? Responde STOP para cancelar.",
+        "outreach_buyer": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. ¿Sigues buscando casa o cambiaron los planes? Responde STOP para cancelar.",
+        "outreach_reactivation": "Hola {first}, soy Sofia, la asistente de IA de {team}{broker}. Hace tiempo que no hablamos. ¿Sigues pensando en comprar o vender este año? Responde STOP para cancelar.",
         "broker": " con {name}",
         "signature": " - Sofia (IA), {team}",
     },
@@ -102,6 +108,11 @@ def compose(ctx, contact, kind: str, question: str | None = None, extra: dict | 
         return re.sub(r"\s+", " ", text).strip()
     if kind == "ai_answer":
         return d["ai_answer"].format(team=team)
+    if kind == "outreach":
+        # Outreach first texts are fixed, approved wording too (property-centered, no claims, opt-out included).
+        key = f"outreach_{extra.get('kind', 'seller')}"
+        text = d.get(key, d["outreach_seller"]).format(first=first, team=team, broker=broker)
+        return re.sub(r"\s+", " ", text).strip()
     if kind == "cadence":
         options = tmpl["cadence"]
         recent = {m["body"] for m in ctx.db.messages(contact["id"], 6) if m["direction"] == "out"}
@@ -151,6 +162,8 @@ def send(ctx, contact_id: str, kind: str, question: str | None = None, extra: di
     payload = {"text": text, "channel": "sms", "kind": kind}
     if extra and extra.get("handoff_id"):
         payload["handoff_id"] = extra["handoff_id"]
+    if kind == "outreach":
+        payload["campaign"] = (extra or {}).get("campaign")
     res = ctx.propose("sofia", "client_message", contact_id, payload, trace_id)
     label = {"ALLOW": "drafted + " + (res["result"]["status"] if res["result"] else ""),
              "REVIEW": "sent to human review", "DENY": "blocked"}[res["decision"]]

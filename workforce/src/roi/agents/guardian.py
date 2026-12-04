@@ -9,13 +9,15 @@ from ..util import in_window, iso, parse, minutes_between
 CAPS = {
     "sofia": {"client_message"},
     "pulse": {"client_message"},
-    "baton": {"agent_alert", "fub_note", "fub_task", "fub_assign"},
+    "baton": {"agent_alert", "crm_note", "crm_task", "crm_assign"},
     "booker": {"calendar_hold"},
-    "nova": {"fub_note"},
+    "nova": {"crm_note"},
+    "insight": {"agent_alert"},
     "maestro": set(),
 }
 CLIENT_CAPS = {"client_message"}
-PROACTIVE_KINDS = {"connect", "cadence", "nurture", "reactivation"}
+PROACTIVE_KINDS = {"connect", "cadence", "nurture", "reactivation", "outreach"}
+FIRST_TEXT_KINDS = {"connect", "outreach"}
 
 BANNED = ["dream home awaits", "make your dreams a reality", "what's stopping you", "boasts",
           "prime community", "screams elegance", "backyard oasis", "in today's competitive market",
@@ -49,7 +51,14 @@ def _hard_denies(ctx, agent, capability, contact, payload) -> list[str]:
         if pu and pu > now:
             r.append("HUMAN_TAKEOVER")
         channel = payload.get("channel", "sms")
-        if channel == "sms" and not contact["consent_sms"]:
+        # Consent: automated proactive texts need recorded consent. Answering a client who texted us in the
+        # last 24 hours (a reply, a holding message, slots, the AI answer) does not.
+        li_c = parse(contact["last_inbound_at"])
+        # A first text ("connect") right after the client wrote in is an answer too; outreach, cadence and
+        # nurture never are.
+        answering = li_c and minutes_between(li_c, now) <= 24 * 60 and \
+            payload.get("kind", "reply") not in (PROACTIVE_KINDS - {"connect"})
+        if channel == "sms" and not contact["consent_sms"] and not answering:
             r.append("NO_SMS_CONSENT")
         if channel == "sms" and not contact["phone"]:
             r.append("NO_PHONE")
@@ -86,7 +95,8 @@ def _caps(ctx, contact_id) -> list[str]:
     sent = db.q("SELECT o.at FROM outbox o JOIN proposals pr ON pr.id=o.proposal_id WHERE o.contact_id=? AND "
                 "o.capability='client_message' AND o.status IN ('sent','shadow_sent') AND "
                 "(pr.payload LIKE '%\"kind\": \"connect\"%' OR pr.payload LIKE '%\"kind\": \"cadence\"%' OR "
-                "pr.payload LIKE '%\"kind\": \"nurture\"%' OR pr.payload LIKE '%\"kind\": \"reactivation\"%')",
+                "pr.payload LIKE '%\"kind\": \"nurture\"%' OR pr.payload LIKE '%\"kind\": \"reactivation\"%' OR "
+                "pr.payload LIKE '%\"kind\": \"outreach\"%')",
                 (contact_id,))
     times = [parse(s["at"]) for s in sent]
     r = []
@@ -106,7 +116,7 @@ def disclosure_review(ctx, payload: dict) -> list[str]:
     """The approved first text must say Sofia is AI, name the team (and broker once set) and give the opt-out."""
     from .sofia import disclosure_mode
     p, text = ctx.policy, payload.get("text", "")
-    if payload.get("kind") != "connect" or disclosure_mode(ctx) not in ("first_message", "on_request"):
+    if payload.get("kind") not in FIRST_TEXT_KINDS or disclosure_mode(ctx) not in ("first_message", "on_request"):
         return []
     r = []
     if disclosure_mode(ctx) == "first_message" and not re.search(r"\b(AI|IA)\b", text):
@@ -124,7 +134,7 @@ def content_review(ctx, text: str, kind: str | None = None) -> list[str]:
     from ..providers.twilio import segments
     r = []
     low = text.lower()
-    limit = ctx.policy.get("sofia.max_segments_first_text", 4) if kind == "connect" else ctx.policy.get("sofia.max_segments", 3)
+    limit = ctx.policy.get("sofia.max_segments_first_text", 4) if kind in FIRST_TEXT_KINDS else ctx.policy.get("sofia.max_segments", 3)
     if segments(text) > limit:
         r.append("TOO_MANY_SEGMENTS")
     if text.count("?") > ctx.policy.get("sofia.questions_per_message", 1):

@@ -9,6 +9,8 @@ The plan this repo follows is the "ROI Empire: Master Merge Plan" doc. Phase 1 (
 apps/web/        Next.js app (was roi-plus): Jarvis, deals, contracts, training, prospects. Has its own AGENTS.md rules.
 workforce/       Python engine (was ROI AI Workforce v0.2): Maestro, Guardian, Courier and the agent roster.
   src/roi/       one module per agent in agents/, db.py (SQLite + Postgres), queue.py (worker pool), llm.py (models + budget)
+  src/roi/crm/   CRM adapters (fub.py first; boldtrail/lofty next). Agents use ctx.crm, never a CRM's own API
+  src/roi/outreach.py  Sofia outreach campaigns (the old isaiah-agent loop) + run and daily summaries
   tests/         golden + failure fixtures; run on SQLite by default, on Postgres with ROI_TEST_DSN
 supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS
 config/          policy.defaults.yaml (every number), roster.example.yaml
@@ -21,6 +23,8 @@ legacy/          isaiah-agent: the FUB jobs that move under Maestro in phase 2. 
 ## Ground rules (all code)
 
 - **Maestro assigns, Guardian authorizes, Courier executes.** No module, in Python or TypeScript, calls an outside provider (FUB, Twilio, Meta, Google, TikTok, SMS, email) directly. Everything outside goes proposal -> Guardian -> outbox -> Courier.
+- **CRM-agnostic.** Agents read and write the CRM only through `ctx.crm` (roi/crm/base.py contract), with `crm_id` on contacts and `crm_user_id` in rosters. No FUB field names outside roi/crm/fub.py.
+- **Consent is never assumed.** Automated proactive texts need recorded consent (explicit flag, CRM consent tag, or a broker-confirmed source). Without it Sofia drafts for an agent.
 - **One database.** Supabase Postgres. The workforce lives in the `workforce` schema. Apps and agents talk only through the database (events, proposals), never by calling each other.
 - **Every row has an organization_id** (the team slug). Every query filters by it. A table without it is a cross-team leak.
 - **Numbers live in `config/policy.defaults.yaml`.** Never hard-code an SLA, cap, window, price or threshold. If a spec and the config disagree, the config wins and you flag the spec.
@@ -42,6 +46,10 @@ ROI_TEST_DSN=postgresql://user@host:5432/roi_test python -m pytest -q
 ROI_DATABASE_URL=postgresql://... roi work --workers 4
 # Local stack (Postgres + workers)
 docker compose up --build
+# Sofia outreach
+roi outreach lists                       # CRM list ids for outreach.campaigns
+roi outreach run --campaign Sellers      # one pass + summary
+roi outreach report                      # today's summary
 # Web app
 cd apps/web && npm install && npm run dev
 ```

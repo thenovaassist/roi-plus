@@ -41,8 +41,8 @@ def lock_subject(ev: dict) -> str | None:
         return ev["contact_id"]
     from .util import loads
     c = (loads(ev.get("payload")) or {}).get("contact") or {}
-    if c.get("fub_id"):
-        return f"fub:{c['fub_id']}"
+    if c.get("crm_id"):
+        return f"fub:{c['crm_id']}"
     digits = "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())[-10:]
     return f"phone:{digits}" if digits else None
 
@@ -58,13 +58,12 @@ def default_ctx_factory(db: DB, clock: Clock) -> Callable[[str], Ctx]:
             key = None
         llm = LLM(key, policy.get("model_routing.models", {}))
         ctx = Ctx(db=db.for_org(org), policy=policy, clock=clock, llm=llm, vault=vault)
-        try:  # Atlas reads FUB (claims, calls, replies); without a key the team runs on webhooks/manual events only
-            fub_key = vault.get("FUB_API_KEY", "atlas")
-            if fub_key:
-                from .fub import FUB
-                ctx.fub = FUB(fub_key, vault.get("FUB_SYSTEM", "atlas"), vault.get("FUB_SYSTEM_KEY", "atlas"))
-        except Exception:
-            ctx.fub = None
+        try:  # the team's CRM (FUB, BoldTrail, Lofty); without a key the team runs on webhooks/manual events only
+            from .crm import connect
+            ctx.crm = connect(policy, vault)
+        except Exception as e:
+            ctx.crm = None
+            ctx.say("atlas", f"CRM not connected: {e}")
         return ctx
     return make
 
@@ -121,11 +120,13 @@ class Worker:
             for org in self.organizations():
                 ctx = self.ctx_for(org)
                 try:
-                    if ctx.fub:
+                    if ctx.crm:
                         from .agents import atlas
-                        atlas.watch_handoffs(ctx)   # claims and calls in FUB stop Baton's rotation
-                        atlas.poll_fub_replies(ctx)
+                        atlas.watch_handoffs(ctx)   # claims and calls in the CRM stop Baton's rotation
+                        atlas.poll_replies(ctx)
                     maestro.tick(ctx)
+                    from . import outreach
+                    outreach.tick(ctx)          # Sofia's outreach campaigns, inside their windows
                 except Exception as e:  # one team's bad data never stops the others
                     ctx.say("maestro", f"Timer run failed for {org}: {e}")
             if back:
