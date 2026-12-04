@@ -1,6 +1,24 @@
+# ---- secrets: never in git ----
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+# Claude Code saves approved commands here, sometimes with API keys inside. Ignore it in every folder.
+**/.claude/settings.local.json
 
-# Worktree-local Claude settings (untracked)
-.claude/settings.local.json
+# ---- workforce runtime data ----
+tenants/*/vault.json
+tenants/*/vault_access.log
+tenants/*/roi.db
+tenants/*/fub_ui/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
 
-# Brainstorming artifacts
+# ---- tooling ----
 .superpowers/
+.DS_Store
+node_modules/

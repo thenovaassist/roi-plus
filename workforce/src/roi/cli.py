@@ -1,0 +1,259 @@
+"""roi command line.
+
+  roi simulate [scenario ...]        watch leads move through the pipeline (no real effects)
+  roi roy start [--answers f.yaml]   Roy interviews a new team and writes its settings
+  roi roy approve --by NAME          approve Roy's draft settings
+  roi vault set NAME | list | revoke NAME | log
+  roi fub whoami                     test the FUB API key (read-only)
+  roi fub pull --limit 25            read recent FUB people into ROI (shadow, no writes)
+  roi run [--once] [--interval 30]   process one team's events and timers (single process)
+  roi work [--workers 4]             always-on worker pool for every team (needs ROI_DATABASE_URL, Postgres)
+  roi report                         Insight report from the local database
+  roi trace CONTACT_ID               everything ROI did for one contact
+  roi queue                          proposals waiting for human review
+  roi accept HANDOFF_ID AGENT        record an agent accepting a handoff (manual testing)
+  roi kill on|off [--level global --key *]
+  roi fubui login | inspect --person ID | test --person ID --text "..."   FUB screen-sender setup
+  roi dashboard [--demo] [--port 8787]   live floor view in the browser
+  roi dashboard --record day.html        save a simulated day as a replay page
+"""
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import sys
+import time
+
+import yaml
+
+from . import roy, sim
+from .agents import insight, maestro
+from .config import Policy, tenant_dir
+from .context import Ctx
+from .db import DB
+from .llm import LLM
+from .util import Clock, iso
+from .vault import Vault, VaultError
+
+
+def _ctx(tenant: str, with_fub=False) -> Ctx:
+    policy = Policy.load(tenant)
+    vault = Vault(tenant)
+    key = None
+    try:
+        key = vault.get("ANTHROPIC_API_KEY", "nova")
+    except VaultError:
+        pass
+    llm = LLM(key, policy.get("model_routing.models", {}))
+    target = os.environ.get("ROI_DATABASE_URL") or (tenant_dir(tenant) / "roi.db")
+    ctx = Ctx(db=DB(target, tenant), policy=policy, clock=Clock(), llm=llm, vault=vault)
+    if with_fub:
+        from .fub import FUB
+        ctx.fub = FUB(vault.get("FUB_API_KEY", "atlas"), vault.get("FUB_SYSTEM", "atlas"), vault.get("FUB_SYSTEM_KEY", "atlas"))
+    return ctx
+
+
+def _print_log(ctx, since=0):
+    print(sim.render_log(ctx, ctx.policy.tz, since))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="roi", description="ROI AI Workforce v0.1 (shadow mode)")
+    ap.add_argument("--tenant", default=os.environ.get("ROI_TENANT", "lightbourn-group"))
+    sp = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sp.add_parser("simulate"); s.add_argument("scenarios", nargs="*"); s.add_argument("--llm", action="store_true")
+    s.add_argument("--no-report", action="store_true")
+    r = sp.add_parser("roy"); r.add_argument("action", choices=["start", "approve", "status"])
+    r.add_argument("--answers"); r.add_argument("--by", default="")
+    v = sp.add_parser("vault"); v.add_argument("action", choices=["set", "list", "revoke", "log"]); v.add_argument("name", nargs="?")
+    f = sp.add_parser("fub"); f.add_argument("action", choices=["whoami", "pull"]); f.add_argument("--limit", type=int, default=25)
+    wk = sp.add_parser("work"); wk.add_argument("--workers", type=int, default=int(os.environ.get("ROI_WORKERS", "4")))
+    wk.add_argument("--tick", type=float, default=30, help="seconds between timer runs")
+    rn = sp.add_parser("run"); rn.add_argument("--once", action="store_true"); rn.add_argument("--interval", type=int, default=30)
+    sp.add_parser("report")
+    t = sp.add_parser("trace"); t.add_argument("contact_id")
+    sp.add_parser("queue")
+    a = sp.add_parser("accept"); a.add_argument("handoff_id"); a.add_argument("agent")
+    k = sp.add_parser("kill"); k.add_argument("state", choices=["on", "off"])
+    k.add_argument("--level", default="global"); k.add_argument("--key", default="*")
+    k.add_argument("--all-teams", action="store_true", help="platform-wide switch (every team)")
+    fu = sp.add_parser("fubui"); fu.add_argument("action", choices=["login", "inspect", "test"])
+    fu.add_argument("--person"); fu.add_argument("--text", default="Test from ROI. Please ignore.")
+    fu.add_argument("--show", action="store_true", help="run the browser visibly")
+    d = sp.add_parser("dashboard"); d.add_argument("--demo", action="store_true"); d.add_argument("--port", type=int, default=8787)
+    d.add_argument("--speed", type=float, default=2.0, help="demo: simulated minutes per real second")
+    d.add_argument("--record", help="write a replay page to this path and exit")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "fubui":
+        from .fub_ui import FubUISender
+        policy = Policy.load(args.tenant)
+        snd = FubUISender(policy, headless=not args.show)
+        if args.action == "login":
+            snd.login(); print("Session saved. The screen-sender will reuse it.")
+        elif args.action == "inspect":
+            if not args.person: sys.exit("--person FUB_PERSON_ID required")
+            print("Screenshot:", snd.inspect(args.person)); snd.close()
+        else:
+            if not args.person: sys.exit("--person FUB_PERSON_ID required")
+            ctx = _ctx(args.tenant, with_fub=True)
+            person = ctx.fub._req("GET", f"/people/{args.person}")
+            phones = {p.get("value") for p in person.get("phones", [])}
+            from .agents.atlas import _norm_phone
+            phones = {_norm_phone(x) for x in phones if x}
+            safe = set(policy.get("fub_ui.safe_list", []) or [])
+            if not phones & safe:
+                sys.exit(f"Refused: this person's number is not on fub_ui.safe_list {sorted(safe)}")
+            res = snd.send(args.person, args.text, "test"); snd.close()
+            print(res)
+        return
+
+    if args.cmd == "dashboard":
+        from . import dashboard
+        if args.record:
+            n = dashboard.record(args.record)
+            print(f"Saved {n} events to {args.record}. Open it in any browser.")
+        else:
+            dashboard.serve(args.tenant, args.port, demo=args.demo, speed=args.speed)
+        return
+
+    if args.cmd == "simulate":
+        names = args.scenarios or list(sim.SCENARIOS)
+        bad = [n for n in names if n not in sim.SCENARIOS]
+        if bad:
+            sys.exit(f"Unknown scenario(s) {bad}. Options: {', '.join(sim.SCENARIOS)}")
+        print(sim.run(names, args.tenant, use_llm=args.llm, report=not args.no_report))
+        return
+
+    if args.cmd == "roy":
+        if args.action == "start":
+            answers = yaml.safe_load(open(args.answers)) if args.answers else None
+            a = roy.interview(answers)
+            tenant, policy, roster, notes = roy.build(a)
+            path = roy.write(tenant, policy, roster)
+            print(f"\nRoy: settings drafted for '{policy['tenant']['team_name']}' at {path}")
+            print(f"Roy: {len(roster['agents'])} agents in roster, mode = shadow, status = draft.")
+            for n in notes:
+                print(f"Roy: note: {n}")
+            print(f"Roy: {roy.DISCLAIMER}")
+            print(f"\nNext:\n  roi --tenant {tenant} roy approve --by \"Your Name\"\n  roi --tenant {tenant} vault set FUB_API_KEY"
+                  f"\n  roi --tenant {tenant} fub whoami\n  roi --tenant {tenant} simulate")
+        elif args.action == "approve":
+            if not args.by:
+                sys.exit("Use --by \"Your Name\" so the approval is on record.")
+            roy.approve(args.tenant, args.by)
+            print(f"Approved by {args.by}. Mode stays shadow until you change tenant.mode yourself.")
+        else:
+            print(roy.status(args.tenant))
+        return
+
+    if args.cmd == "vault":
+        vault = Vault(args.tenant)
+        if args.action == "set":
+            if not args.name:
+                sys.exit("roi vault set NAME")
+            val = getpass.getpass(f"Value for {args.name} (hidden): ")
+            vault.set(args.name, val)
+            print(f"Stored {args.name} (encrypted).")
+        elif args.action == "list":
+            print("\n".join(vault.names()) or "(empty)")
+        elif args.action == "revoke":
+            print("Revoked." if vault.revoke(args.name) else "Not found.")
+        else:
+            for e in vault.access_log():
+                print(e)
+        return
+
+    if args.cmd == "fub":
+        ctx = _ctx(args.tenant, with_fub=True)
+        if args.action == "whoami":
+            me = ctx.fub.me()
+            print(json.dumps({k: me.get(k) for k in ("id", "name", "email", "role")}, indent=2))
+            return
+        from .fub import person_to_contact
+        people = ctx.fub.people(limit=args.limit)
+        users = {u.get("id"): u for u in ctx.fub.users()}
+        roster_by_fub = {a.get("fub_user_id"): a["id"] for a in ctx.policy.agents()}
+        for p in people:
+            m = person_to_contact(p)
+            contact = {"fub_id": m["fub_id"], "first_name": m["first_name"], "last_name": m["last_name"],
+                       "phone": m["phone"], "email": m["email"], "source": m["source"], "stage": m["stage"],
+                       "owner": roster_by_fub.get(m["owner_fub_user"]), "created_at": m["created"],
+                       "last_human_activity_at": m["last_activity"]}
+            maestro.emit(ctx, "fub.person", None, {"contact": contact})
+        print(f"Queued {len(people)} FUB people. Run `roi run --once` to process them in shadow mode.")
+        if not roster_by_fub:
+            print("Tip: add fub_user_id to each agent in roster.yaml so ROI knows who owns each lead.")
+            print("FUB users:", ", ".join(f"{u.get('name')}={uid}" for uid, u in users.items()))
+        return
+
+    if args.cmd == "work":
+        dsn = os.environ.get("ROI_DATABASE_URL")
+        if not dsn or not dsn.startswith(("postgres://", "postgresql://")):
+            sys.exit("roi work needs ROI_DATABASE_URL set to the Postgres connection string.")
+        from .queue import run_pool
+        print(f"ROI worker pool: {args.workers} workers, timers every {args.tick:g}s. Ctrl+C to stop.")
+        run_pool(dsn, workers=args.workers, tick_seconds=args.tick)
+        return
+
+    if args.cmd == "run":
+        if roy.status(args.tenant) not in ("approved",):
+            sys.exit("Settings are not approved yet. Run `roi roy approve --by NAME` first.")
+        ctx = _ctx(args.tenant, with_fub=bool(Vault(args.tenant).get("FUB_API_KEY", "atlas")))
+        texting_live = (ctx.policy.mode != "shadow" and "client_message" in (ctx.policy.get("courier.live_capabilities") or [])
+                        and ctx.policy.get("courier.client_message_provider") == "fub_ui")
+        if texting_live:
+            from .fub_ui import FubUISender
+            ctx.sender = FubUISender(ctx.policy)
+        print(f"ROI running for {args.tenant} in {ctx.policy.mode} mode"
+              f"{' with FUB texting ON (safe list only until mode=live)' if texting_live else ''}. Ctrl+C to stop.")
+        from .agents import atlas, courier
+        while True:
+            mark = len(ctx.log)
+            if ctx.fub:
+                atlas.watch_handoffs(ctx)
+                atlas.poll_fub_replies(ctx)
+            maestro.tick(ctx)
+            maestro.process(ctx)
+            courier.drain(ctx)
+            _print_log(ctx, mark)
+            if args.once:
+                break
+            time.sleep(args.interval)
+        return
+
+    ctx = _ctx(args.tenant)
+    if args.cmd == "report":
+        print(insight.render(insight.report(ctx)))
+    elif args.cmd == "trace":
+        for r in ctx.db.q("SELECT at, actor, action, detail FROM audit WHERE contact_id=? ORDER BY id", (args.contact_id,)):
+            print(r["at"], r["actor"], r["action"], r["detail"])
+    elif args.cmd == "queue":
+        for r in ctx.db.q("SELECT id, agent, capability, reason_codes, payload FROM proposals WHERE status='review' ORDER BY created_at"):
+            print(r["id"], r["agent"], r["capability"], r["reason_codes"], json.loads(r["payload"]).get("text", "")[:120])
+    elif args.cmd == "accept":
+        h = ctx.db.one("SELECT contact_id FROM handoffs WHERE id=?", (args.handoff_id,))
+        maestro.emit(ctx, "agent.accept", h and h["contact_id"], {"handoff_id": args.handoff_id, "agent": args.agent})
+        maestro.process(ctx)
+        _print_log(ctx)
+    elif args.cmd == "kill":
+        ctx.db.set_switch(ctx.now, args.level, args.key, args.state == "on", all_teams=args.all_teams)
+        scope = "every team" if args.all_teams else ctx.db.tenant
+        print(f"Kill switch {args.level}:{args.key} is {args.state.upper()} for {scope}.")
+
+
+def run_cli():
+    from .fub import FUBError
+    try:
+        main()
+    except (FUBError, VaultError) as e:
+        sys.exit(f"roi: {e}")
+    except KeyboardInterrupt:
+        print("\nStopped.")
+
+
+if __name__ == "__main__":
+    run_cli()

@@ -1,0 +1,61 @@
+# Written by Roy. Isacc/team lead controls lead_on.
+team_leads:
+- id: isacc
+  name: Isacc Lightbourn
+  role: team_lead
+  hosts_buyer_consults: true
+- id: isaiah
+  name: Isaiah Aranda
+  role: escalation
+agents:
+- id: carla
+  name: Carla
+  languages:
+  - en
+  - es
+  lead_on: true
+- id: bryan
+  name: Bryan
+  languages:
+  - en
+  lead_on: true
+- id: victoria
+  name: Victoria
+  languages:
+  - en
+  lead_on: true
+- id: jacob
+  name: Jacob
+  languages:
+  - en
+  lead_on: true
+- id: marian
+  name: Marian
+  languages:
+  - en
+  lead_on: true
+- id: evelyn
+  name: Evelyn
+  languages:
+  - en
+  lead_on: false
+- id: natalie
+  name: Natalie
+  languages:
+  - en
+  lead_on: false
+- id: mia
+  name: Mia
+  languages:
+  - en
+  lead_on: false
+- id: dion
+  name: Dion
+  languages:
+  - en
+  lead_on: false
+- id: amanda
+  name: Amanda
+  languages:
+  - en
+  lead_on: false

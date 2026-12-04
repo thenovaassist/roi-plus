@@ -1,0 +1,29 @@
+# Roster used by Baton rotation and Insight Pace Setter. Example structure only.
+# lead_on is set by a human (Isacc or Isaiah) after reviewing Insight recommendations.
+# For Baton live, each person needs `phone` (E.164, for alerts) and `fub_user_id` (printed by `roi fub pull`),
+# e.g. {id: carla, name: Carla, lead_on: true, languages: [en], phone: "+19155550123", fub_user_id: 17}
+team_leads:
+  - id: isacc
+    name: Isacc Lightbourn
+    role: team_lead
+    hosts_buyer_consults: true
+  - id: isaiah
+    name: Isaiah Aranda
+    role: system_admin_and_escalation
+agents:
+  - {id: carla,    name: Carla,    lead_on: true,  languages: [en]}
+  - {id: bryan,    name: Bryan,    lead_on: true,  languages: [en]}
+  - {id: victoria, name: Victoria, lead_on: true,  languages: [en]}
+  - {id: jacob,    name: Jacob Bustillos, lead_on: true, languages: [en]}
+  - {id: marian,   name: Marian,   lead_on: true,  languages: [en]}
+  - {id: evelyn,   name: Evelyn,   lead_on: false, languages: [en]}
+  - {id: natalie,  name: Natalie,  lead_on: false, languages: [en]}
+  - {id: mia,      name: Mia,      lead_on: false, languages: [en]}
+  - {id: dion,     name: Dion,     lead_on: false, languages: [en]}
+  - {id: amanda,   name: Amanda,   lead_on: false, languages: [en]}
+# Fill in languages (add "es" for Spanish speakers) so Baton can prefer a Spanish-speaking agent
+# when Nova marks the contact's language as Spanish. lead_on values above are placeholders.
+support:
+  - {id: kimberly, name: Kimberly Ayala, role: executive_assistant}
+  - {id: aileen,   name: Aileen, role: listing_manager}
+  - {id: ariel,    name: Ariel Silva, role: transaction_coordinator}

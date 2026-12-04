@@ -1,0 +1,30 @@
+# Example answers file for `roi roy start --answers`. Lets Roy build a tenant without the interactive interview.
+team_name: The Lightbourn Group
+tenant_id: lightbourn-group
+city: El Paso
+state: TX
+country: US
+timezone: America/Denver
+crm: fub
+price_low: 300000
+price_high: 700000
+median_price: ""
+languages: en,es
+team_lead: Isacc Lightbourn
+lead_hosts_consults: y
+escalation: Isaiah Aranda, Isacc Lightbourn
+hot_minutes: 5
+warm_minutes: 15
+daily_conversations: 5
+keep_contact_hours: y
+agents:   # placeholders: set spanish and lead_on to the real values
+  - {name: Carla, spanish: true, lead_on: true}
+  - {name: Bryan, spanish: false, lead_on: true}
+  - {name: Victoria, spanish: false, lead_on: true}
+  - {name: Jacob, spanish: false, lead_on: true}
+  - {name: Marian, spanish: false, lead_on: true}
+  - {name: Evelyn, spanish: false, lead_on: false}
+  - {name: Natalie, spanish: false, lead_on: false}
+  - {name: Mia, spanish: false, lead_on: false}
+  - {name: Dion, spanish: false, lead_on: false}
+  - {name: Amanda, spanish: false, lead_on: false}
