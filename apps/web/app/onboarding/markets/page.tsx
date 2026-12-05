@@ -34,7 +34,7 @@ export default function OnboardingMarketsPage() {
       return;
     }
 
-    toast.success("Market saved — Jarvis is ready");
+    toast.success("Market saved — Roy is ready");
     router.push("/");
   }
 

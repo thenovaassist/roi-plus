@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       user_id: user.id,
       title: `Text ${prospect.owner_first_name}: ${prospect.drafted_message?.substring(0, 50)}...`,
       description: `To: ${prospect.owner_phone}\nMessage: ${prospect.drafted_message}`,
-      source: "jarvis",
+      source: "roy",
     } as any);
 
     return NextResponse.json({ success: true, message: "Twilio not connected. Added to tasks instead." });

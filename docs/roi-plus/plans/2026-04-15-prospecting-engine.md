@@ -4,7 +4,7 @@
 
 **Goal:** Build the Prospecting Engine — prospect discovery, AI scoring, pipeline management, outreach queue with draft/approve/send, response classification, and conversion to deals. Mobile-first list UI.
 
-**Architecture:** New `prospects` and `prospect_outreach` tables. Prospect CRUD layer following existing patterns (queries, actions, hooks). AI scoring via Claude with prompt caching. Outreach queue uses existing Twilio integration. 5 new Jarvis voice actions. Mobile-first filterable list view with prospect detail page.
+**Architecture:** New `prospects` and `prospect_outreach` tables. Prospect CRUD layer following existing patterns (queries, actions, hooks). AI scoring via Claude with prompt caching. Outreach queue uses existing Twilio integration. 5 new Roy voice actions. Mobile-first filterable list view with prospect detail page.
 
 **Tech Stack:** Existing Next.js 16 + Supabase + Claude API + Twilio stack. No new dependencies.
 
@@ -55,8 +55,8 @@ roi-plus/
 │   ├── outreach-queue.tsx                     # Queue with approve/edit/skip
 │   ├── outreach-message-card.tsx              # Single drafted message card
 │   └── prospect-score-badge.tsx               # Score display (0-100, color-coded)
-└── lib/jarvis/handlers/
-    └── prospect-handlers.ts                   # 5 new Jarvis actions
+└── lib/roy/handlers/
+    └── prospect-handlers.ts                   # 5 new Roy actions
 ```
 
 ---
@@ -771,7 +771,7 @@ git commit -m "feat: add prospect data layer — schemas, queries, actions, and 
 Create `roi-plus/lib/prospects/scoring.ts`:
 
 ```typescript
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 
 const SCORING_PROMPT = `You are a real estate prospect scoring engine. Score each prospect 0-100 based on their likelihood of selling their home.
 
@@ -857,7 +857,7 @@ export async function scoreProspects(
 Create `roi-plus/lib/prospects/outreach.ts`:
 
 ```typescript
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 import { sendSMS } from "@/lib/messaging/twilio";
 
 const DRAFT_PROMPT = `You are a real estate agent's AI assistant. Draft a personalized prospecting text message to a homeowner who may want to sell their home.
@@ -1320,20 +1320,20 @@ git commit -m "feat: add prospect pages — pipeline list, finder, outreach queu
 
 ---
 
-### Task 6: Jarvis Prospect Handlers + Voice Prompt Update
+### Task 6: Roy Prospect Handlers + Voice Prompt Update
 
 **Files:**
-- Create: `roi-plus/lib/jarvis/handlers/prospect-handlers.ts`
-- Modify: `roi-plus/lib/jarvis/action-executor.ts` — register prospect handlers
-- Modify: `roi-plus/lib/jarvis/voice-prompts.ts` — add prospect actions
+- Create: `roi-plus/lib/roy/handlers/prospect-handlers.ts`
+- Modify: `roi-plus/lib/roy/action-executor.ts` — register prospect handlers
+- Modify: `roi-plus/lib/roy/voice-prompts.ts` — add prospect actions
 
 - [ ] **Step 1: Create prospect handlers**
 
-Create `roi-plus/lib/jarvis/handlers/prospect-handlers.ts`:
+Create `roi-plus/lib/roy/handlers/prospect-handlers.ts`:
 
 ```typescript
-import type { ActionHandler } from "@/lib/jarvis/action-types";
-import { registerAction } from "@/lib/jarvis/action-executor";
+import type { ActionHandler } from "@/lib/roy/action-types";
+import { registerAction } from "@/lib/roy/action-executor";
 
 const handleFindProspects: ActionHandler = async (data, context) => {
   // For now, create a task since data API adapters aren't connected yet
@@ -1344,8 +1344,8 @@ const handleFindProspects: ActionHandler = async (data, context) => {
     organization_id: context.organizationId,
     user_id: context.userId,
     title: `Find prospects: ${searchType} in ${criteria}`,
-    description: `Jarvis search request: ${searchType} prospects${criteria ? ` in ${criteria}` : ""}. Go to Prospects → Find to import a list or connect a data source.`,
-    source: "jarvis",
+    description: `Roy search request: ${searchType} prospects${criteria ? ` in ${criteria}` : ""}. Go to Prospects → Find to import a list or connect a data source.`,
+    source: "roy",
   } as any);
 
   return {
@@ -1448,16 +1448,16 @@ export function registerProspectHandlers(): void {
 
 - [ ] **Step 2: Register handlers in action executor**
 
-Read and modify `roi-plus/lib/jarvis/action-executor.ts`. Add:
+Read and modify `roi-plus/lib/roy/action-executor.ts`. Add:
 
 ```typescript
-import { registerProspectHandlers } from "@/lib/jarvis/handlers/prospect-handlers";
+import { registerProspectHandlers } from "@/lib/roy/handlers/prospect-handlers";
 registerProspectHandlers();
 ```
 
 - [ ] **Step 3: Update voice prompts**
 
-Read and modify `roi-plus/lib/jarvis/voice-prompts.ts`. Add to the ACTION_DEFINITIONS string, after the INTELLIGENCE section:
+Read and modify `roi-plus/lib/roy/voice-prompts.ts`. Add to the ACTION_DEFINITIONS string, after the INTELLIGENCE section:
 
 ```
 PROSPECTING:
@@ -1478,8 +1478,8 @@ cd roi-plus && npm run build
 
 ```bash
 cd C:/Users/Chato/ROI+/.claude/worktrees/cool-jones
-git add roi-plus/lib/jarvis/handlers/prospect-handlers.ts roi-plus/lib/jarvis/action-executor.ts roi-plus/lib/jarvis/voice-prompts.ts
-git commit -m "feat: add 5 Jarvis prospect actions and update voice prompt"
+git add roi-plus/lib/roy/handlers/prospect-handlers.ts roi-plus/lib/roy/action-executor.ts roi-plus/lib/roy/voice-prompts.ts
+git commit -m "feat: add 5 Roy prospect actions and update voice prompt"
 ```
 
 ---
@@ -1648,7 +1648,7 @@ export async function POST(request: Request) {
       user_id: user.id,
       title: `Text ${prospect.owner_first_name}: ${prospect.drafted_message?.substring(0, 50)}...`,
       description: `To: ${prospect.owner_phone}\nMessage: ${prospect.drafted_message}`,
-      source: "jarvis",
+      source: "roy",
     } as any);
 
     return NextResponse.json({ success: true, message: "Twilio not connected. Added to tasks instead." });
@@ -1693,7 +1693,7 @@ The user must paste `roi-plus/supabase/migrations/00003_prospects.sql` into the 
 3. Go to Prospects → Find → add a manual prospect (expired listing, owner name, address)
 4. Prospect appears in list with score badge
 5. Click the prospect → detail page shows property data
-6. Test Jarvis: "How many prospects do I have?"
+6. Test Roy: "How many prospects do I have?"
 7. Test CSV import of prospects if available
 
 - [ ] **Step 4: Fix issues and push**

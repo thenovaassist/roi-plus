@@ -1,4 +1,4 @@
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 
 const SCORING_PROMPT = `You are scoring a real estate agent's role-play practice session. The agent practiced a conversation with an AI playing a potential client.
 

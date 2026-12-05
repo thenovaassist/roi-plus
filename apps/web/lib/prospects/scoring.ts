@@ -1,4 +1,4 @@
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 
 const SCORING_PROMPT = `You are a real estate prospect scoring engine. Score each prospect 0-100 based on their likelihood of selling their home.
 

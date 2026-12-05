@@ -8,11 +8,11 @@
 
 ## 1. Overview
 
-Built-in contract system with official TREC form templates, voice-to-contract via Jarvis, and native e-signatures — no third-party signing service needed. Agent says "write up an offer for the Garcias at 390K" → Jarvis fills the contract → agent reviews → sends for e-signature → buyer/seller signs on their phone → deal is live.
+Built-in contract system with official TREC form templates, voice-to-contract via Roy, and native e-signatures — no third-party signing service needed. Agent says "write up an offer for the Garcias at 390K" → Roy fills the contract → agent reviews → sends for e-signature → buyer/seller signs on their phone → deal is live.
 
 Three subsystems:
 1. **Contract Templates** — TREC form library stored as JSON field definitions. Template-driven: adding a new form = one database insert.
-2. **Contract Builder** — Web form for filling out contracts. Smart defaults from deals/contacts. Jarvis voice filling.
+2. **Contract Builder** — Web form for filling out contracts. Smart defaults from deals/contacts. Roy voice filling.
 3. **E-Signature Engine** — Built-in signing: HTML Canvas signature capture, public signing pages, audit trail, multi-signer routing. Zero per-document cost.
 
 ---
@@ -121,16 +121,16 @@ Before showing the empty form, ROI+ pre-fills what it can:
 - "Edit" to go back to form
 - "Send for Signature" to proceed
 
-### Voice-to-Contract (Jarvis)
+### Voice-to-Contract (Roy)
 
 Agent speaks naturally:
 ```
-"Hey Jarvis, write up an offer for the Garcias at 390K on
+"Hey Roy, write up an offer for the Garcias at 390K on
  6724 Cabana Del Sol, option period 10 days, close in 45,
  earnest money 5 thousand, option fee 500, conventional financing"
 ```
 
-Jarvis:
+Roy:
 1. Identifies contract type (Residential Resale)
 2. Resolves buyer (Garcia → contact lookup)
 3. Resolves property (Cabana Del Sol → deal/prospect lookup)
@@ -139,7 +139,7 @@ Jarvis:
 6. Asks for anything missing: "Who's the seller? And which title company?"
 7. Returns: "Draft created. Review at /contracts/[id]."
 
-New Jarvis actions:
+New Roy actions:
 - `CREATE_CONTRACT` — Create contract from voice. Required fields gathered conversationally.
 - `GET_CONTRACT_STATUS` — "What's the status on the Garcia offer?"
 - `SEND_FOR_SIGNATURE` — "Send the Garcia offer for signature"
@@ -327,7 +327,7 @@ RLS: contract_documents and contract_signatures scoped to organization. contract
 - Public signing page (mobile-friendly)
 - Multi-signer support (buyer + seller)
 - Contract status tracking (draft → sent → signed → executed)
-- Jarvis voice actions: CREATE_CONTRACT, GET_CONTRACT_STATUS, SEND_FOR_SIGNATURE
+- Roy voice actions: CREATE_CONTRACT, GET_CONTRACT_STATUS, SEND_FOR_SIGNATURE
 - Auto-complete deal milestone on execution
 - Smart addendum suggestions
 
@@ -345,7 +345,7 @@ RLS: contract_documents and contract_signatures scoped to organization. contract
 
 ## 8. Success Criteria
 
-1. Agent says "Hey Jarvis, write up an offer for the Garcias at 390K on Cabana Del Sol" → Jarvis asks follow-ups → draft contract created with all fields filled
+1. Agent says "Hey Roy, write up an offer for the Garcias at 390K on Cabana Del Sol" → Roy asks follow-ups → draft contract created with all fields filled
 2. Agent reviews contract in web form → all sections match TREC 20-18 structure
 3. Agent clicks "Send for Signature" → selects buyer and seller → signing links sent
 4. Buyer opens link on phone → sees branded contract → signs with finger on Canvas → confirms

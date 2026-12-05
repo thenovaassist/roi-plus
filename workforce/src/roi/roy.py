@@ -147,7 +147,7 @@ def build(a: dict) -> tuple[str, dict, dict, list[str]]:
                     "lead_on": bool(ag.get("lead_on", True))} for ag in a.get("agents", [])],
     }
     if policy["integrations"]["mls"]["status"] != "approved":
-        notes.append("No approved MLS feed yet: Scout and Jarvis's MLS search stay off. Request a licensed RESO Web API "
+        notes.append("No approved MLS feed yet: Scout and Roy's MLS search stay off. Request a licensed RESO Web API "
                      "feed for the brokerage, then run `roi roy mls`. Never use an agent's MLS login.")
     if not roster["agents"]:
         notes.append("No agents in rotation yet. Add them to roster.yaml before Baton can hand off.")

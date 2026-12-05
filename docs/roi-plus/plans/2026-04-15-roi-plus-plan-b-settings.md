@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the Settings page with integration cards, CSV contact import, and API-key integrations (FUB CRM sync, Twilio SMS). This turns Jarvis from "I've added that to your tasks" into actually sending texts and syncing contacts.
+**Goal:** Build the Settings page with integration cards, CSV contact import, and API-key integrations (FUB CRM sync, Twilio SMS). This turns Roy from "I've added that to your tasks" into actually sending texts and syncing contacts.
 
 **Architecture:** Settings page with tabbed sections (Profile, Integrations, Preferences). Integration cards with connect/disconnect. API keys stored encrypted in `integrations` table. CRM adapter interface with FUB as first implementation. CSV import with column mapping. OAuth infrastructure stubbed for Google/Microsoft (full implementation in Plan B2).
 
@@ -181,7 +181,7 @@ emails: {
     body_html: string | null;
     thread_id: string | null;
     status: "received" | "draft" | "pending_approval" | "sent" | "failed";
-    source: "gmail" | "outlook" | "jarvis_draft";
+    source: "gmail" | "outlook" | "roy_draft";
     opened_at: string | null;
     created_at: string;
   };
@@ -199,7 +199,7 @@ emails: {
     body_html?: string | null;
     thread_id?: string | null;
     status?: "received" | "draft" | "pending_approval" | "sent" | "failed";
-    source?: "gmail" | "outlook" | "jarvis_draft";
+    source?: "gmail" | "outlook" | "roy_draft";
     opened_at?: string | null;
     created_at?: string;
   };
@@ -1496,7 +1496,7 @@ export async function POST(request: Request) {
 
 - [ ] **Step 3: Update the messaging handler to use Twilio**
 
-Read and modify `roi-plus/lib/jarvis/voice-prompts.ts`. Find the MESSAGING section that says "coming soon" and update it to indicate that SEND_TEXT now works if Twilio is connected:
+Read and modify `roi-plus/lib/roy/voice-prompts.ts`. Find the MESSAGING section that says "coming soon" and update it to indicate that SEND_TEXT now works if Twilio is connected:
 
 Replace the messaging "coming soon" lines with:
 ```
@@ -1506,12 +1506,12 @@ MESSAGING:
 - SEND_BULK_MESSAGE: Bulk text/email. Tell agent: "Bulk messaging requires workflow approval. I'll set that up for you." Creates a task.
 ```
 
-Also create a new messaging handler. Create `roi-plus/lib/jarvis/handlers/messaging-handlers.ts`:
+Also create a new messaging handler. Create `roi-plus/lib/roy/handlers/messaging-handlers.ts`:
 
 ```typescript
-import type { ActionHandler } from "@/lib/jarvis/action-types";
-import { resolveContact } from "@/lib/jarvis/deal-resolver";
-import { registerAction } from "@/lib/jarvis/action-executor";
+import type { ActionHandler } from "@/lib/roy/action-types";
+import { resolveContact } from "@/lib/roy/deal-resolver";
+import { registerAction } from "@/lib/roy/action-executor";
 import { sendSMS } from "@/lib/messaging/twilio";
 
 const handleSendText: ActionHandler = async (data, context) => {
@@ -1554,7 +1554,7 @@ const handleSendText: ActionHandler = async (data, context) => {
       entity_id: (data.contact_id as string) ?? null,
       activity_type: "text",
       content: `Text sent to ${contactName}: ${messageContent}`,
-      author_type: "jarvis",
+      author_type: "roy",
       author_id: context.userId,
     } as any);
 
@@ -1568,7 +1568,7 @@ const handleSendText: ActionHandler = async (data, context) => {
       user_id: context.userId,
       title: `Send text to ${contactName}: ${messageContent.substring(0, 50)}...`,
       description: `To: ${phone}\nMessage: ${messageContent}`,
-      source: "jarvis",
+      source: "roy",
     } as any);
 
     return {
@@ -1592,7 +1592,7 @@ const handleDraftEmail: ActionHandler = async (data, context) => {
     user_id: context.userId,
     title: `Send email: ${subject}`,
     description: `Subject: ${subject}\n\n${content}`,
-    source: "jarvis",
+    source: "roy",
   } as any);
 
   return {
@@ -1608,8 +1608,8 @@ const handleSendBulkMessage: ActionHandler = async (data, context) => {
     organization_id: context.organizationId,
     user_id: context.userId,
     title: `Bulk outreach: ${description.substring(0, 60)}`,
-    description: `Jarvis workflow request: ${description}\n\nBulk messaging requires setup. Go to Settings to configure.`,
-    source: "jarvis",
+    description: `Roy workflow request: ${description}\n\nBulk messaging requires setup. Go to Settings to configure.`,
+    source: "roy",
   } as any);
 
   return {
@@ -1625,11 +1625,11 @@ export function registerMessagingHandlers(): void {
 }
 ```
 
-Then modify `roi-plus/lib/jarvis/action-executor.ts` to import and register messaging handlers:
+Then modify `roi-plus/lib/roy/action-executor.ts` to import and register messaging handlers:
 
 Add:
 ```typescript
-import { registerMessagingHandlers } from "@/lib/jarvis/handlers/messaging-handlers";
+import { registerMessagingHandlers } from "@/lib/roy/handlers/messaging-handlers";
 registerMessagingHandlers();
 ```
 
@@ -1643,7 +1643,7 @@ cd roi-plus && npm run build
 
 ```bash
 cd C:/Users/Chato/ROI+/.claude/worktrees/cool-jones
-git add roi-plus/lib/messaging/ roi-plus/app/api/messaging/ roi-plus/lib/jarvis/handlers/messaging-handlers.ts roi-plus/lib/jarvis/action-executor.ts roi-plus/lib/jarvis/voice-prompts.ts
+git add roi-plus/lib/messaging/ roi-plus/app/api/messaging/ roi-plus/lib/roy/handlers/messaging-handlers.ts roi-plus/lib/roy/action-executor.ts roi-plus/lib/roy/voice-prompts.ts
 git commit -m "feat: add Twilio SMS integration and messaging action handlers"
 ```
 
@@ -1953,7 +1953,7 @@ No new env vars needed — Twilio and FUB credentials are stored per-user in the
 4. Click "Connect" on FUB → enter API key → should save
 5. Test CSV import → upload a CSV → map columns → preview → import
 6. Check contacts are created in the database
-7. Test Jarvis voice: "Text the Garcias that the appraisal is done" → should attempt to send via Twilio (or create task if not connected)
+7. Test Roy voice: "Text the Garcias that the appraisal is done" → should attempt to send via Twilio (or create task if not connected)
 
 - [ ] **Step 4: Fix issues and push**
 

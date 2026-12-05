@@ -132,7 +132,7 @@ Model: Claude Haiku for speed and cost (content generation doesn't need Sonnet-l
 
 **Branding preview:** At the top, shows agent name + brokerage as it will appear in the content.
 
-### Jarvis Voice Actions (3 new)
+### Roy Voice Actions (3 new)
 
 - `CREATE_LISTING_CONTENT` — "Write an Instagram post for my listing on Dyer Street." Pulls deal data, generates specific content type, returns it via voice.
 - `GET_LISTING_CONTENT` — "Show me the MLS description for the Desert Wind listing." Reads back saved content.
@@ -186,7 +186,7 @@ RLS: organization isolation via `user_org_id()`.
 - Claude generates all 8 content types in one call
 - Tabbed content view with copy/edit/regenerate
 - Content library listing
-- 3 Jarvis voice actions
+- 3 Roy voice actions
 
 ### Ships Later
 - Image upload for social posts (Supabase Storage)
@@ -205,5 +205,5 @@ RLS: organization isolation via `user_org_id()`.
 3. Instagram caption has relevant hashtags and the agent's handle
 4. Agent copies content and pastes into social media — ready to post
 5. Agent edits the flyer copy, saves it, comes back later — edits persisted
-6. Agent says "Hey Jarvis, write an Instagram post for my Dyer Street listing" → gets branded caption via voice
+6. Agent says "Hey Roy, write an Instagram post for my Dyer Street listing" → gets branded caption via voice
 7. Branding settings persist and appear in all generated content

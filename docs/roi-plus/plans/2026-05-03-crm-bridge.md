@@ -1282,7 +1282,7 @@ git commit -m "feat(crm): sync engine cron with FUB end-to-end"
 ## Task 8: Write-Back Integration in Contact Handlers
 
 **Files:**
-- Modify: `roi-plus/lib/jarvis/handlers/contact-handlers.ts`
+- Modify: `roi-plus/lib/roy/handlers/contact-handlers.ts`
 - Create: `roi-plus/lib/crm/write-back.ts`
 
 - [ ] **Step 1: Create write-back helper**
@@ -1400,7 +1400,7 @@ export async function writeBackActivity(
 
 - [ ] **Step 2: Integrate into handleCreateContact**
 
-In `roi-plus/lib/jarvis/handlers/contact-handlers.ts`, find the `handleCreateContact` function. Locate the line `const { data: contact, error } = await context.supabase.from("contacts").insert(insertData as any).select().single();` and after the success branch (`if (error) return ...`), add this block before the return statement:
+In `roi-plus/lib/roy/handlers/contact-handlers.ts`, find the `handleCreateContact` function. Locate the line `const { data: contact, error } = await context.supabase.from("contacts").insert(insertData as any).select().single();` and after the success branch (`if (error) return ...`), add this block before the return statement:
 
 ```typescript
   // Write-back to external CRM if connected
@@ -1438,7 +1438,7 @@ Expected: no errors.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add roi-plus/lib/crm/write-back.ts roi-plus/lib/jarvis/handlers/contact-handlers.ts
+git add roi-plus/lib/crm/write-back.ts roi-plus/lib/roy/handlers/contact-handlers.ts
 git commit -m "feat(crm): wire write-back into contact creation handler"
 ```
 
@@ -2661,15 +2661,15 @@ git commit -m "feat(crm): add sync status badge in app shell"
 ## Task 13: Capability Flag Injection in Roy's Prompt
 
 **Files:**
-- Modify: `roi-plus/lib/jarvis/prompts.ts`
+- Modify: `roi-plus/lib/roy/prompts.ts`
 
 - [ ] **Step 1: Locate the existing system prompt builder**
 
-Read `roi-plus/lib/jarvis/prompts.ts` to find the function that constructs Roy's (currently Jarvis's) system prompt. Note its signature and return shape.
+Read `roi-plus/lib/roy/prompts.ts` to find the function that constructs Roy's (currently Roy's) system prompt. Note its signature and return shape.
 
 - [ ] **Step 2: Add CRM capability augmentation**
 
-In `roi-plus/lib/jarvis/prompts.ts`, add this helper near the top of the file:
+In `roi-plus/lib/roy/prompts.ts`, add this helper near the top of the file:
 
 ```typescript
 import { serviceClient } from "@/lib/supabase/service";
@@ -2738,9 +2738,9 @@ ${crmSnippet}
 
 - [ ] **Step 4: Update callers of the prompt builder**
 
-Find every call site of `getVoiceSystemPrompt` (likely in `app/api/jarvis/chat/route.ts` and `app/api/roi/chat/route.ts` if rebrand has landed). Pass `organizationId` to each.
+Find every call site of `getVoiceSystemPrompt` (likely in `app/api/roy/chat/route.ts` and `app/api/roi/chat/route.ts` if rebrand has landed). Pass `organizationId` to each.
 
-Example pattern (in `app/api/jarvis/chat/route.ts`):
+Example pattern (in `app/api/roy/chat/route.ts`):
 ```typescript
 const systemPrompt = await getVoiceSystemPrompt(profile.organization_id, marketContext);
 ```
@@ -2754,7 +2754,7 @@ cd roi-plus && npx tsc --noEmit
 - [ ] **Step 6: Commit**
 
 ```bash
-git add roi-plus/lib/jarvis/prompts.ts roi-plus/app/api/jarvis/chat/route.ts
+git add roi-plus/lib/roy/prompts.ts roi-plus/app/api/roy/chat/route.ts
 git commit -m "feat(roi): inject CRM capability context into Roy's system prompt"
 ```
 

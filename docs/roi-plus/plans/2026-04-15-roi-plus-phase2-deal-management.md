@@ -64,7 +64,7 @@ roi-plus/
 │   │   └── health.ts                      # Health score calculation logic
 │   ├── calendar/
 │   │   └── ics.ts                         # .ics file generation
-│   └── jarvis/
+│   └── roy/
 │       └── contract-parser.ts             # Claude API contract parsing logic
 ├── hooks/
 │   ├── use-deals.ts                       # TanStack Query hooks for deals
@@ -89,7 +89,7 @@ Read `roi-plus/types/database.ts` to see existing users and organizations types.
 
 Add these table type definitions inside `Database.public.Tables`, after the existing `organizations` entry. Every type must match the SQL migration schema exactly (column names, types, nullability).
 
-Add types for: `contacts`, `deals`, `deal_milestones`, `deal_stakeholders`, `activities`, `tasks`, `jarvis_insights`, `workflows`, `workflow_runs`, `message_queue`, `integrations`, `sync_log`, `emails`.
+Add types for: `contacts`, `deals`, `deal_milestones`, `deal_stakeholders`, `activities`, `tasks`, `roy_insights`, `workflows`, `workflow_runs`, `message_queue`, `integrations`, `sync_log`, `emails`.
 
 Column types mapping:
 - `uuid` → `string`
@@ -237,11 +237,11 @@ deal_milestones: {
 };
 ```
 
-Do the same for: `deal_stakeholders`, `activities`, `contacts`, `tasks`. Skip the tables not needed for Phase 2 (jarvis_insights, workflows, workflow_runs, message_queue, integrations, sync_log, emails) — add them as empty stubs:
+Do the same for: `deal_stakeholders`, `activities`, `contacts`, `tasks`. Skip the tables not needed for Phase 2 (roy_insights, workflows, workflow_runs, message_queue, integrations, sync_log, emails) — add them as empty stubs:
 
 ```typescript
 // Phase 3+ tables — add full types when implementing
-jarvis_insights: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+roy_insights: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
 ```
 
 - [ ] **Step 3: Verify build**
@@ -2087,7 +2087,7 @@ const typeLabels: Record<string, string> = {
   text: "Text",
   call: "Call",
   milestone_update: "Milestone",
-  jarvis_alert: "Jarvis",
+  roy_alert: "Roy",
   document_upload: "Document",
   status_change: "Status",
 };
@@ -2098,7 +2098,7 @@ interface ActivityEntryProps {
 
 export function ActivityEntry({ activity }: ActivityEntryProps) {
   const AuthorIcon =
-    activity.author_type === "jarvis" ? Sparkles :
+    activity.author_type === "roy" ? Sparkles :
     activity.author_type === "system" ? Settings : User;
 
   const timeStr = new Date(activity.created_at).toLocaleString("en-US", {

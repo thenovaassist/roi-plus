@@ -5,7 +5,7 @@ export async function createTask(input: {
   user_id: string;
   title: string;
   description?: string | null;
-  source?: "manual" | "jarvis" | "workflow";
+  source?: "manual" | "roy" | "workflow";
   related_entity_type?: string | null;
   related_entity_id?: string | null;
   due_date?: string | null;

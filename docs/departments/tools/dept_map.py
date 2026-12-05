@@ -79,12 +79,12 @@ smallb = ParagraphStyle("sm8b", fontName="Helvetica-Bold", fontSize=8, leading=9
 def c8(t, b=False): return Paragraph(t, smallb if b else small)
 
 ROSTER = [
- ("HQ","Roy","Onboards a team, writes its policy and roster","Code exists, merge with app onboarding","Partly built"),
+ ("HQ","Roy (setup)","Onboards a team, writes its policy and roster","Code exists, merge with app onboarding","Partly built"),
  ("HQ","Vault","Encrypted keys per team, access log","Code exists, move to Supabase","Partly built"),
  ("Executive","Maestro","Takes events, assigns work, runs timers","Many workers at once","Built"),
  ("Control","Guardian","Allow, hold or block every outside action","Consent, hours, caps, opt-outs, bookings","Built"),
  ("Control","Courier","Sends approved actions, logs to the CRM","Twilio + CRM; receipts table next","Built"),
- ("Front desk","Jarvis","Each person's assistant, 42 actions","Writes must go through Guardian","In the app"),
+ ("Front desk","Roy (assistant)","Each person's assistant, 42 actions","Writes must go through Guardian","In the app"),
  ("Data","Atlas","CRM sync, identity, dedupe","FUB through the CRM connector","Built"),
  ("Data","Nova","Intent, criteria, HOT / WARM / NURTURE","","Built"),
  ("Data","Census","Maps the CRM's data and researches the CRM itself; writes every agent's route","New this week","Built"),
@@ -96,7 +96,7 @@ ROSTER = [
  ("Prospecting","Ranger","Area scans, skip trace, seller lists","In the Nova prospecting app","Partly built"),
  ("Prospecting","Dialer","Power-dial queue, NEPQ call scripts","In ROI Prospect","Partly built"),
  ("Transactions","Anchor","Deals, milestones, deadlines","Needs deadline timers","In the app"),
- ("Transactions","Quill","TREC contract drafts, a person reviews","Later, with Jarvis voice","In the app"),
+ ("Transactions","Quill","TREC contract drafts, a person reviews","Later, with Roy voice","In the app"),
  ("Coaching","Compass","Roleplay practice, NEPQ scoring","","In the app"),
  ("Social","Prism","Weekly content plan","","Plan only"),
  ("Social","Lens","Instagram desk","Official API only","Plan only"),
@@ -192,7 +192,7 @@ def build(path):
           Fig(dept_web()), PageBreak()]
     s += [Paragraph("The roster: 33 agents in 12 departments", ss["h1"]),
           Paragraph("17 are built or exist as code, 4 live inside the app, 12 are plans or brand new (Social and Ads). "
-                    "Census joined Data this week, so the roster is 33. Most run one per team; Jarvis runs one per person.",
+                    "Census joined Data this week, so the roster is 33. Roy is one persona with two jobs: he sets a team up, then works as each agent's assistant. Most agents run one per team; Roy's assistant runs one per person.",
                     ss["lead"]),
           roster_table(), PageBreak()]
     s += [Paragraph("Where it will bottleneck, in the order you'll hit them", ss["h1"]),

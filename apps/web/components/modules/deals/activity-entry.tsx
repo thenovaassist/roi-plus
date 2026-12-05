@@ -9,7 +9,7 @@ const typeLabels: Record<string, string> = {
   text: "Text",
   call: "Call",
   milestone_update: "Milestone",
-  jarvis_alert: "Jarvis",
+  roy_alert: "Roy",
   document_upload: "Document",
   status_change: "Status",
 };
@@ -20,7 +20,7 @@ interface ActivityEntryProps {
 
 export function ActivityEntry({ activity }: ActivityEntryProps) {
   const AuthorIcon =
-    activity.author_type === "jarvis"
+    activity.author_type === "roy"
       ? Sparkles
       : activity.author_type === "system"
         ? Settings

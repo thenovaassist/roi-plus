@@ -109,7 +109,7 @@ export function MarketList() {
               <div className="space-y-1">
                 <p className="text-sm font-medium">No markets yet</p>
                 <p className="text-sm text-muted-foreground max-w-sm">
-                  Add the city and submarkets you work in so Jarvis can generate personalized insights and talking points.
+                  Add the city and submarkets you work in so Roy can generate personalized insights and talking points.
                 </p>
               </div>
               <AddMarketDialog onSaved={refreshUser} />

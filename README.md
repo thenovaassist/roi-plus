@@ -4,7 +4,7 @@ The AI operations team for real estate teams: an app agents use every day, and a
 
 | Part | Folder | Runs on |
 |---|---|---|
-| Web app: Jarvis assistant, deals, contracts, training, prospects | `apps/web` | Vercel |
+| Web app: Roy assistant, deals, contracts, training, prospects | `apps/web` | Vercel |
 | Workforce: Maestro, Guardian, Courier + the agent roster | `workforce` | Railway or Coolify (Docker) |
 | One database: app tables + `workforce` schema, RLS per team | `supabase` | Supabase |
 
@@ -21,6 +21,6 @@ The AI operations team for real estate teams: an app agents use every day, and a
 - [x] CRM adapter layer (Follow Up Boss first) so the same Workforce serves BoldTrail and Lofty teams
 - [x] Sofia outreach campaigns with run and daily summaries
 - [x] Census: maps the CRM before any outreach, ranks opportunities, proposes campaigns for approval
-- [ ] Next: BoldTrail and Lofty adapters, National DNC check, live floor on Supabase, Jarvis actions as proposals
+- [ ] Next: BoldTrail and Lofty adapters, National DNC check, live floor on Supabase, Roy actions as proposals
 
 See `CLAUDE.md` for rules and commands, `docs/workforce/00_MASTER.md` for the agent org chart.

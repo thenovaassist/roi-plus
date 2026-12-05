@@ -379,7 +379,7 @@ This avoids overwriting Roy's autonomous edits with stale CRM data, AND avoids o
 When a Roy session starts, Roy's system prompt is dynamically augmented based on the user's connected CRM:
 
 ```typescript
-// lib/roi/prompts.ts (after rebrand from lib/jarvis/)
+// lib/roi/prompts.ts (after rebrand from lib/roy/)
 
 export async function buildRoyPrompt(userId: string): Promise<string> {
   const integration = await getActiveCrmIntegration(userId);

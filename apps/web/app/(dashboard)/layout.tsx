@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/top-bar";
-import { JarvisSidebar } from "@/components/layout/jarvis-sidebar";
+import { RoySidebar } from "@/components/layout/roy-sidebar";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [jarvisOpen, setJarvisOpen] = useState(false);
+  const [royOpen, setRoyOpen] = useState(false);
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -18,8 +18,8 @@ export default function DashboardLayout({
 
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopBar
-          onToggleJarvis={() => setJarvisOpen(!jarvisOpen)}
-          jarvisOpen={jarvisOpen}
+          onToggleRoy={() => setRoyOpen(!royOpen)}
+          royOpen={royOpen}
         />
 
         <main className="flex-1 overflow-y-auto bg-background p-6">
@@ -27,9 +27,9 @@ export default function DashboardLayout({
         </main>
       </div>
 
-      <JarvisSidebar
-        open={jarvisOpen}
-        onClose={() => setJarvisOpen(false)}
+      <RoySidebar
+        open={royOpen}
+        onClose={() => setRoyOpen(false)}
       />
     </div>
   );

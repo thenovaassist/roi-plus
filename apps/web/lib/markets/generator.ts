@@ -1,4 +1,4 @@
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 import type { MarketProfile } from "./types";
 
 const MARKET_PROMPT = `You are a real estate market expert generating a comprehensive market profile for an agent.

@@ -10,12 +10,12 @@ export function useInsights() {
   const supabase = createClient();
 
   return useQuery({
-    queryKey: ["jarvis-insights", user?.id],
+    queryKey: ["roy-insights", user?.id],
     queryFn: async () => {
       if (!user) return [];
 
       const { data, error } = await supabase
-        .from("jarvis_insights")
+        .from("roy_insights")
         .select("*")
         .eq("user_id", user.id)
         .eq("status", "active")
@@ -35,7 +35,7 @@ export function useGenerateInsights() {
 
   return useMutation({
     mutationFn: async () => {
-      const response = await fetch("/api/jarvis/generate", { method: "POST" });
+      const response = await fetch("/api/roy/generate", { method: "POST" });
       if (!response.ok) {
         const body = await response.json();
         throw new Error(body.error ?? "Failed to generate insights");
@@ -43,9 +43,9 @@ export function useGenerateInsights() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["jarvis-insights"] });
+      queryClient.invalidateQueries({ queryKey: ["roy-insights"] });
       if (data.insights_generated > 0) {
-        toast.success(`Jarvis found ${data.insights_generated} insights`);
+        toast.success(`Roy found ${data.insights_generated} insights`);
       } else {
         toast.info("All deals look good — no new insights");
       }
@@ -59,7 +59,7 @@ export function useDismissInsight() {
 
   return useMutation({
     mutationFn: async (insightId: string) => {
-      const response = await fetch("/api/jarvis/dismiss", {
+      const response = await fetch("/api/roy/dismiss", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ insight_id: insightId }),
@@ -68,7 +68,7 @@ export function useDismissInsight() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["jarvis-insights"] });
+      queryClient.invalidateQueries({ queryKey: ["roy-insights"] });
     },
   });
 }

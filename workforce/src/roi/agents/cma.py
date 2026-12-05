@@ -2,7 +2,7 @@
 similar homes within a mile."
 
 Flow (apps and agents talk only through the database):
-  Jarvis -> workforce.request_cma() -> cma_reports row + 'cma.requested' event
+  Roy -> workforce.request_cma() -> cma_reports row + 'cma.requested' event
   -> a worker builds it here from the brokerage's licensed MLS copy (never the MLS site, never a member login)
   -> branded PDF stored on the report -> proposals to Guardian: email the agent, and the clients the agent named
   -> Courier sends what Guardian allows (shadow mode records it instead)

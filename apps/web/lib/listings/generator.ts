@@ -1,4 +1,4 @@
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 
 const LISTING_CONTENT_PROMPT = `You are a real estate marketing expert generating listing content. You will receive property details and agent branding. Generate ALL 8 content types in one response.
 

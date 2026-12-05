@@ -230,7 +230,7 @@ Incoming replies matched by phone number. Claude classifies:
 - AI summary: Claude-generated brief on why this prospect is worth pursuing
 - Actions: Send message, Add note, Move stage, Convert to contact, Create deal, Archive
 
-### Jarvis Voice Actions (new actions added)
+### Roy Voice Actions (new actions added)
 
 - `FIND_PROSPECTS` — "Find me expired listings in 79912"
 - `GET_PROSPECT_STATS` — "How many prospects are in my outreach queue?"
@@ -346,7 +346,7 @@ create index idx_outreach_prospect on public.prospect_outreach(prospect_id, crea
 - AI prospect scoring via Claude
 - Outreach queue with draft/approve/send flow (uses existing Twilio integration)
 - Response classification via Claude
-- Jarvis voice actions for prospecting (5 new actions)
+- Roy voice actions for prospecting (5 new actions)
 - Prospect-to-contact conversion
 - Prospect-to-deal conversion
 
@@ -369,6 +369,6 @@ create index idx_outreach_prospect on public.prospect_outreach(prospect_id, crea
 3. Agent taps a prospect → sees property data, equity, motivation signals, AI summary
 4. Agent views outreach queue → sees drafted messages, can approve/edit/skip
 5. Approved messages send via Twilio (if connected) or create tasks (if not)
-6. Agent says "Find me expired listings in 79912" → Jarvis creates a task (until data API connected) or runs a search
+6. Agent says "Find me expired listings in 79912" → Roy creates a task (until data API connected) or runs a search
 7. Prospect converts to contact + deal when ready
 8. List view works perfectly on mobile — swipe actions, responsive cards

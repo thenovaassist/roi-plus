@@ -94,7 +94,7 @@ export function MarketWizard({
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight">Where do you work?</h2>
           <p className="text-sm text-muted-foreground">
-            Jarvis uses your market to give you personalized insights, talking points, and buyer profiles.
+            Roy uses your market to give you personalized insights, talking points, and buyer profiles.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3">
@@ -142,7 +142,7 @@ export function MarketWizard({
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight">Which submarkets do you serve?</h2>
           <p className="text-sm text-muted-foreground">
-            Add the neighborhoods, cities, or areas you specialize in. Leave blank to let Jarvis pick the top areas.
+            Add the neighborhoods, cities, or areas you specialize in. Leave blank to let Roy pick the top areas.
           </p>
         </div>
         <div className="space-y-3">
@@ -202,7 +202,7 @@ export function MarketWizard({
         <div className="space-y-1">
           <p className="text-base font-medium">Building your market profile</p>
           <p className="text-sm text-muted-foreground">
-            Jarvis is researching {city}, {state}. This takes 10–20 seconds.
+            Roy is researching {city}, {state}. This takes 10–20 seconds.
           </p>
         </div>
       </div>
@@ -215,7 +215,7 @@ export function MarketWizard({
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight">Review your market</h2>
           <p className="text-sm text-muted-foreground">
-            You can edit this anytime from Settings. Save it to give Jarvis context.
+            You can edit this anytime from Settings. Save it to give Roy context.
           </p>
         </div>
         <MarketProfileView profile={profile} />

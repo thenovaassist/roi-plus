@@ -1,4 +1,4 @@
--- On-the-fly CMAs: Jarvis asks, a worker builds it from the licensed MLS copy, Guardian and Courier email it.
+-- On-the-fly CMAs: Roy asks, a worker builds it from the licensed MLS copy, Guardian and Courier email it.
 -- The app never writes workforce tables directly: it calls request_cma() / send_cma(), which file the request
 -- for the caller's own team only and wake the workers with an event.
 

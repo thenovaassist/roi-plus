@@ -1,4 +1,4 @@
-"""The brokerage's licensed MLS feed (RESO Web API). Read-only. Scout syncs it; Jarvis and Scout read the copy.
+"""The brokerage's licensed MLS feed (RESO Web API). Read-only. Scout syncs it; Roy and Scout read the copy.
 
 Configured at onboarding (roi roy mls): integrations.mls in the team's policy, token in the Vault.
 Never an agent's personal MLS login.

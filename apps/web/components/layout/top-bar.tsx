@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/layout/user-menu";
 
 interface TopBarProps {
-  onToggleJarvis: () => void;
-  jarvisOpen: boolean;
+  onToggleRoy: () => void;
+  royOpen: boolean;
 }
 
-export function TopBar({ onToggleJarvis, jarvisOpen }: TopBarProps) {
+export function TopBar({ onToggleRoy, royOpen }: TopBarProps) {
   const { theme, setTheme } = useTheme();
 
   return (
@@ -21,13 +21,13 @@ export function TopBar({ onToggleJarvis, jarvisOpen }: TopBarProps) {
 
       <div className="flex items-center gap-2">
         <Button
-          variant={jarvisOpen ? "default" : "ghost"}
+          variant={royOpen ? "default" : "ghost"}
           size="sm"
-          onClick={onToggleJarvis}
+          onClick={onToggleRoy}
           className="gap-2"
         >
           <Sparkles className="h-4 w-4" />
-          <span className="hidden sm:inline">Jarvis</span>
+          <span className="hidden sm:inline">Roy</span>
         </Button>
 
         <Button

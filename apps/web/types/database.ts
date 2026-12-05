@@ -22,7 +22,7 @@ export interface Database {
           timezone: string;
           preferences: Json | null;
           subscription_tier: "pro" | "team" | "elite";
-          jarvis_style: Json | null;
+          roy_style: Json | null;
           created_at: string;
           updated_at: string;
         };
@@ -37,7 +37,7 @@ export interface Database {
           timezone?: string;
           preferences?: Json | null;
           subscription_tier?: "pro" | "team" | "elite";
-          jarvis_style?: Json | null;
+          roy_style?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -52,7 +52,7 @@ export interface Database {
           timezone?: string;
           preferences?: Json | null;
           subscription_tier?: "pro" | "team" | "elite";
-          jarvis_style?: Json | null;
+          roy_style?: Json | null;
           updated_at?: string;
         };
       };
@@ -398,11 +398,11 @@ export interface Database {
             | "text"
             | "call"
             | "milestone_update"
-            | "jarvis_alert"
+            | "roy_alert"
             | "document_upload"
             | "status_change";
           content: string | null;
-          author_type: "user" | "jarvis" | "system";
+          author_type: "user" | "roy" | "system";
           author_id: string | null;
           created_at: string;
         };
@@ -417,11 +417,11 @@ export interface Database {
             | "text"
             | "call"
             | "milestone_update"
-            | "jarvis_alert"
+            | "roy_alert"
             | "document_upload"
             | "status_change";
           content?: string | null;
-          author_type?: "user" | "jarvis" | "system";
+          author_type?: "user" | "roy" | "system";
           author_id?: string | null;
           created_at?: string;
         };
@@ -435,11 +435,11 @@ export interface Database {
             | "text"
             | "call"
             | "milestone_update"
-            | "jarvis_alert"
+            | "roy_alert"
             | "document_upload"
             | "status_change";
           content?: string | null;
-          author_type?: "user" | "jarvis" | "system";
+          author_type?: "user" | "roy" | "system";
           author_id?: string | null;
         };
       };
@@ -451,7 +451,7 @@ export interface Database {
           user_id: string;
           title: string;
           description: string | null;
-          source: "manual" | "jarvis" | "workflow";
+          source: "manual" | "roy" | "workflow";
           related_entity_type: string | null;
           related_entity_id: string | null;
           status: "pending" | "completed" | "dismissed";
@@ -465,7 +465,7 @@ export interface Database {
           user_id: string;
           title: string;
           description?: string | null;
-          source?: "manual" | "jarvis" | "workflow";
+          source?: "manual" | "roy" | "workflow";
           related_entity_type?: string | null;
           related_entity_id?: string | null;
           status?: "pending" | "completed" | "dismissed";
@@ -478,7 +478,7 @@ export interface Database {
           user_id?: string;
           title?: string;
           description?: string | null;
-          source?: "manual" | "jarvis" | "workflow";
+          source?: "manual" | "roy" | "workflow";
           related_entity_type?: string | null;
           related_entity_id?: string | null;
           status?: "pending" | "completed" | "dismissed";
@@ -680,7 +680,7 @@ export interface Database {
         };
       };
       /* Phase 3+ stub tables */
-      jarvis_insights: {
+      roy_insights: {
         Relationships: [];
         Row: {
           id: string;
@@ -838,7 +838,7 @@ export interface Database {
           body_html: string | null;
           thread_id: string | null;
           status: "received" | "draft" | "pending_approval" | "sent" | "failed";
-          source: "gmail" | "outlook" | "jarvis_draft";
+          source: "gmail" | "outlook" | "roy_draft";
           opened_at: string | null;
           created_at: string;
         };
@@ -856,7 +856,7 @@ export interface Database {
           body_html?: string | null;
           thread_id?: string | null;
           status?: "received" | "draft" | "pending_approval" | "sent" | "failed";
-          source?: "gmail" | "outlook" | "jarvis_draft";
+          source?: "gmail" | "outlook" | "roy_draft";
           opened_at?: string | null;
           created_at?: string;
         };

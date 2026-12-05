@@ -10,7 +10,7 @@
 
 The Role-Play Lab is a voice-based sales training module where agents practice real estate conversations with an AI partner. The AI plays realistic homeowners, buyers, sellers, and investors — complete with objections, skepticism, and emotional responses. After each session, the agent gets a star rating (1-5 stars) with positive-first feedback that builds confidence.
 
-Two session types: **Scenario Library** (40 pre-built scenarios covering listing, buyer, wholesaling, prospecting, and difficult conversations) and **Deal-Informed** (Jarvis generates practice sessions from the agent's actual upcoming deals).
+Two session types: **Scenario Library** (40 pre-built scenarios covering listing, buyer, wholesaling, prospecting, and difficult conversations) and **Deal-Informed** (Roy generates practice sessions from the agent's actual upcoming deals).
 
 ---
 
@@ -19,7 +19,7 @@ Two session types: **Scenario Library** (40 pre-built scenarios covering listing
 ### Session Flow
 
 1. Agent goes to `/training` → sees scenario library + AI-suggested practice
-2. Picks a scenario (or accepts Jarvis suggestion based on upcoming deals)
+2. Picks a scenario (or accepts Roy suggestion based on upcoming deals)
 3. Session starts → ElevenLabs agent plays the role-play character
 4. Agent practices naturally via voice (3-8 minutes)
 5. Agent ends session → transcript sent to Claude for scoring
@@ -28,7 +28,7 @@ Two session types: **Scenario Library** (40 pre-built scenarios covering listing
 
 ### ElevenLabs Role-Play Agent
 
-Same ElevenLabs infrastructure as Jarvis voice, but with a different persona per scenario. The agent receives:
+Same ElevenLabs infrastructure as Roy voice, but with a different persona per scenario. The agent receives:
 - Character definition (name, personality, backstory, emotional state)
 - Scenario context (property details, price, situation)
 - Objections to raise at specific moments
@@ -202,7 +202,7 @@ Every session review follows this pattern:
 
 ## 6. Deal-Informed Sessions
 
-Jarvis scans the agent's deals and upcoming activities to suggest relevant practice:
+Roy scans the agent's deals and upcoming activities to suggest relevant practice:
 
 - Agent has a listing presentation Thursday → "Want to practice? I'll play a seller interviewing multiple agents."
 - Agent needs to have a price reduction conversation → "Let's prep for the Chen price reduction. I'll play a seller who thinks Zillow is right."
@@ -214,9 +214,9 @@ The AI persona uses real deal data:
 - Relevant objections based on deal type
 
 Suggested sessions appear on:
-- Command Center (Jarvis briefing: "Practice for your Chen listing presentation?")
+- Command Center (Roy briefing: "Practice for your Chen listing presentation?")
 - Training page (top section: "Recommended for you")
-- Jarvis voice: "Hey Jarvis, help me prepare for the Garcia meeting"
+- Roy voice: "Hey Roy, help me prepare for the Garcia meeting"
 
 ---
 
@@ -293,7 +293,7 @@ The scenarios table is seeded with the 40 scenarios at migration time.
 **Header:** "Role-Play Lab" + streak counter ("🔥 5-day streak") + overall star average
 
 **Recommended section (top):**
-- Deal-informed suggestions from Jarvis: "Practice for your Chen presentation Thursday"
+- Deal-informed suggestions from Roy: "Practice for your Chen presentation Thursday"
 - Recently attempted scenarios that scored < 3.5 stars: "Try again — you scored 3.0 last time"
 
 **Scenario grid/list:**
@@ -326,7 +326,7 @@ The scenarios table is seeded with the 40 scenarios at migration time.
 
 ---
 
-## 9. Jarvis Integration
+## 9. Roy Integration
 
 New voice actions:
 - `START_ROLEPLAY` — "Let's practice a listing presentation"
@@ -346,7 +346,7 @@ New voice actions:
 - Positive-first feedback with specific tips
 - Results page with star display + feedback
 - Basic progress tracking (sessions list, avg score)
-- 3 Jarvis voice actions
+- 3 Roy voice actions
 
 ### Ships Later
 - Streak tracking with calendar visualization
@@ -365,5 +365,5 @@ New voice actions:
 2. Results show 3.5 stars overall: Connection ⭐⭐⭐⭐, Discovery ⭐⭐⭐, Presentation ⭐⭐⭐⭐, Close ⭐⭐⭐
 3. Feedback says: "You crushed the empathy — 'I understand how frustrating that must be' made them open up. To level up your close, try: 'What if I could show you exactly why it didn't sell and what we'd do differently?'"
 4. Agent tries again, scores 4.0 — sees improvement
-5. Agent says "Hey Jarvis, what should I practice?" → Jarvis suggests based on weak categories
+5. Agent says "Hey Roy, what should I practice?" → Roy suggests based on weak categories
 6. 40 scenarios browseable, filterable by type/difficulty/tag

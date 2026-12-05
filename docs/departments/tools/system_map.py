@@ -211,7 +211,7 @@ def build(path):
               [cell("Pulse", True), cell("Long-term nurture with a value-first reason"), status("Built"), cell("Listing feed for real matches")],
               [cell("Guardian / Courier", True), cell("Approve or block every action; send and log what is allowed"), status("Built"), cell("Nothing")],
               [cell("Insight", True), cell("7:00 morning report, outreach summary, audit of every decision"), status("Built"), cell("Who gets the report (set: Isaiah)")],
-              [cell("Voice, Ads, Social, Contracts", True), cell("Jarvis voice, ad desks, social desks, TREC form drafting"), status("Later"), cell("Phase 2+, once teams are paying")]]
+              [cell("Voice, Ads, Social, Contracts", True), cell("Roy voice, ad desks, social desks, TREC form drafting"), status("Later"), cell("Phase 2+, once teams are paying")]]
     s += [Paragraph("The v1.0 roster", ss["h1"]),
           Paragraph("Ten agents make up v1.0. Most are built and tested; what's left is setup on Lightbourn's accounts.",
                     ss["lead"]),

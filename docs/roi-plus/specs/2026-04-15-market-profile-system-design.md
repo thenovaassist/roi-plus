@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-Self-generating market knowledge for any US real estate market. During onboarding, agents enter their primary market and submarkets. Claude generates a comprehensive market profile (median prices, neighborhoods, buyer types, talking points) using its training knowledge. The profile is stored in user preferences and injected as context into every Jarvis conversation, content generation, and AI feature.
+Self-generating market knowledge for any US real estate market. During onboarding, agents enter their primary market and submarkets. Claude generates a comprehensive market profile (median prices, neighborhoods, buyer types, talking points) using its training knowledge. The profile is stored in user preferences and injected as context into every Roy conversation, content generation, and AI feature.
 
 This replaces the hardcoded `el-paso-market.md` knowledge base file with a dynamic system that scales to every US market without us writing custom docs per city.
 
@@ -44,7 +44,7 @@ After signup, before the agent reaches the dashboard, they go through a 3-step m
 - Or skip with "I work the entire metro"
 
 ### Step 3: Generate
-- Loading screen: "Jarvis is learning your market..."
+- Loading screen: "Roy is learning your market..."
 - Claude generates the profile in 5-10 seconds via Sonnet
 - Stored in `users.preferences.markets` JSONB
 - Confirmation screen with profile preview
@@ -92,12 +92,12 @@ interface SubmarketProfile {
 
 ---
 
-## 5. How Jarvis Uses It
+## 5. How Roy Uses It
 
 The market profile is injected as context into:
 
 **Voice conversations:**
-- When agent asks market questions → Jarvis pulls from their profile
+- When agent asks market questions → Roy pulls from their profile
 - "What's the average price in my area?" → reads `median_price`
 - "Are there any military buyers?" → references `buyer_profiles`
 
@@ -114,7 +114,7 @@ The market profile is injected as context into:
 - AI characters reference the agent's actual market (Fort Bliss for El Paso, Camelback for Phoenix)
 - Scenarios feel authentic to their location
 
-**Implementation:** Wherever Jarvis builds a Claude API request, prepend the user's market profile as system context. Token cost is minimal (~200-300 tokens per request, cached via prompt caching).
+**Implementation:** Wherever Roy builds a Claude API request, prepend the user's market profile as system context. Token cost is minimal (~200-300 tokens per request, cached via prompt caching).
 
 ---
 
@@ -227,9 +227,9 @@ The agent already lands on the dashboard after signup. We need to add a check:
 1. After successful signup, check `users.preferences.markets`
 2. If empty → redirect to `/onboarding/markets` (new page)
 3. After completing market setup → redirect to dashboard
-4. Markets are required for full Jarvis functionality
+4. Markets are required for full Roy functionality
 
-For existing users (without a market profile), show a banner on the dashboard: "Complete your market setup so Jarvis can give you personalized insights" → links to `/settings/markets`.
+For existing users (without a market profile), show a banner on the dashboard: "Complete your market setup so Roy can give you personalized insights" → links to `/settings/markets`.
 
 ---
 
@@ -270,7 +270,7 @@ Return ONLY valid JSON.
 The existing `roi-plus/knowledge-base/07-el-paso-market.md` becomes obsolete. Action:
 - Keep it temporarily as a reference template for the prompt
 - Eventually remove from the knowledge base uploaded to ElevenLabs
-- The market profile is now stored per-user, not in the global Jarvis knowledge base
+- The market profile is now stored per-user, not in the global Roy knowledge base
 
 ---
 
@@ -281,7 +281,7 @@ The existing `roi-plus/knowledge-base/07-el-paso-market.md` becomes obsolete. Ac
 - Claude-powered market profile generation
 - Storage in `users.preferences.markets`
 - Settings → Markets page (view, edit, add, delete)
-- Market profile injected into Jarvis chat context
+- Market profile injected into Roy chat context
 - Banner for existing users without profiles
 
 ### Ships Later
@@ -296,8 +296,8 @@ The existing `roi-plus/knowledge-base/07-el-paso-market.md` becomes obsolete. Ac
 
 ## 13. Success Criteria
 
-1. New agent in Phoenix signs up → enters "Phoenix, AZ" + "Scottsdale" → Jarvis generates a 200+ line profile with neighborhoods, buyer types, talking points in <10 seconds
-2. Agent says "Hey Jarvis, what's my median home price?" → Jarvis answers with their market's data
+1. New agent in Phoenix signs up → enters "Phoenix, AZ" + "Scottsdale" → Roy generates a 200+ line profile with neighborhoods, buyer types, talking points in <10 seconds
+2. Agent says "Hey Roy, what's my median home price?" → Roy answers with their market's data
 3. Listing Studio uses local features (e.g., "desert landscaping" for Phoenix, "mountain views" for Denver) when generating content
 4. Agent can edit any field in Settings → Markets and changes persist
 5. Onboarding takes <2 minutes from "Where do you work?" to "Welcome to your dashboard"

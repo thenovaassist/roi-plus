@@ -396,7 +396,7 @@ census:
   research_refresh_days: 7         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
 
 # ---------------------------------------------------------------------------
-# CMA on request (Jarvis: "listing appointment at 123 Main, pull a CMA and absorption rate within a mile")
+# CMA on request (Roy: "listing appointment at 123 Main, pull a CMA and absorption rate within a mile")
 # Built from the brokerage's licensed MLS copy only. A pricing tool for the agent, not an appraisal.
 # ---------------------------------------------------------------------------
 cma:
@@ -428,17 +428,17 @@ integrations:
     provider: null                 # e.g. bridge | trestle | spark | mls_direct
     feed_type: null                # idx | vow | broker_back_office
     status: not_requested          # not_requested | requested | approved
-    approved_uses: []              # e.g. [buyer_matching, cma, agent_search]. Scout and Jarvis use it only for these
+    approved_uses: []              # e.g. [buyer_matching, cma, agent_search]. Scout and Roy use it only for these
     vault_key: MLS_FEED_TOKEN
     base_url: null                 # the feed's RESO Web API root, e.g. https://api.<vendor>.com/reso/odata
     resource: Property
-    cache: false                   # true only if the license allows a local copy; Jarvis and Scout read the copy
+    cache: false                   # true only if the license allows a local copy; Roy and Scout read the copy
     sync_minutes: 15
     first_sync_days: 365           # first pull: listings changed in the last year (sold comps for CMAs)
     sync_statuses: [Active, Pending, Closed]
     page_size: 200
     max_pages_per_run: 10
-    search_limit: 10               # results per search for Scout and Jarvis
+    search_limit: 10               # results per search for Scout and Roy
 
 # ---------------------------------------------------------------------------
 # Sofia outreach (the old isaiah-agent prospecting loop, on the Workforce)

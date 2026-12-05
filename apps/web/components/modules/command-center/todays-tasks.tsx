@@ -88,7 +88,7 @@ export function TodaysTasks() {
               {task.due_date && (
                 <p className="text-[10px] text-muted-foreground">
                   {new Date(task.due_date) < new Date() ? "Overdue" : `Due ${task.due_date}`}
-                  {task.source === "jarvis" && " \u00B7 From Jarvis"}
+                  {task.source === "roy" && " \u00B7 From Roy"}
                 </p>
               )}
             </div>

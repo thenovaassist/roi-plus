@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the Role-Play Lab — 40-scenario voice training module with ElevenLabs AI role-play partner, Claude-powered star rating scoring (1-5 stars across 4 NEPQ categories), positive-first feedback, session history, and Jarvis integration.
+**Goal:** Build the Role-Play Lab — 40-scenario voice training module with ElevenLabs AI role-play partner, Claude-powered star rating scoring (1-5 stars across 4 NEPQ categories), positive-first feedback, session history, and Roy integration.
 
 **Architecture:** New `roleplay_scenarios` (seed data) and `roleplay_sessions` (user sessions) tables. ElevenLabs voice agent plays the role-play character with scenario-specific persona. After session, transcript sent to Claude for scoring. Results displayed with star ratings and actionable feedback. Follows existing patterns for data layer (queries/actions/hooks) and UI (shadcn components).
 
@@ -47,8 +47,8 @@ roi-plus/
 │   ├── category-scores.tsx                      # 4 category star breakdown
 │   ├── feedback-section.tsx                     # Positive/improve/encourage
 │   └── session-history.tsx                      # Past sessions list
-└── lib/jarvis/handlers/
-    └── training-handlers.ts                     # 3 Jarvis actions
+└── lib/roy/handlers/
+    └── training-handlers.ts                     # 3 Roy actions
 ```
 
 ---
@@ -454,7 +454,7 @@ export async function saveSessionResults(sessionId: string, results: {
 Create `roi-plus/lib/training/scoring.ts`:
 
 ```typescript
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 
 const SCORING_PROMPT = `You are scoring a real estate agent's role-play practice session. The agent practiced a conversation with an AI playing a potential client.
 
@@ -678,7 +678,7 @@ Key components:
 
 **`score-results.tsx`** — Full results layout: large overall star rating at top, category scores below, feedback section, top moments (quoted), "Try Again" and "Back to Library" buttons.
 
-**`roleplay-session.tsx`** — Voice session component. Uses ElevenLabs like Jarvis voice, but sends the scenario's `persona_instructions` as context. Has Start/End session buttons, live transcript, timer. On end → sends transcript to scoring API → navigates to results page.
+**`roleplay-session.tsx`** — Voice session component. Uses ElevenLabs like Roy voice, but sends the scenario's `persona_instructions` as context. Has Start/End session buttons, live transcript, timer. On end → sends transcript to scoring API → navigates to results page.
 
 **`session-history.tsx`** — List of past sessions with star rating, scenario name, date. Click → view results.
 
@@ -760,20 +760,20 @@ git commit -m "feat: add training pages — scenario library, voice session, res
 
 ---
 
-### Task 5: Jarvis Training Handlers + Push + Test
+### Task 5: Roy Training Handlers + Push + Test
 
 **Files:**
-- Create: `roi-plus/lib/jarvis/handlers/training-handlers.ts`
-- Modify: `roi-plus/lib/jarvis/action-executor.ts`
-- Modify: `roi-plus/lib/jarvis/voice-prompts.ts`
+- Create: `roi-plus/lib/roy/handlers/training-handlers.ts`
+- Modify: `roi-plus/lib/roy/action-executor.ts`
+- Modify: `roi-plus/lib/roy/voice-prompts.ts`
 
 - [ ] **Step 1: Create training handlers**
 
-Create `roi-plus/lib/jarvis/handlers/training-handlers.ts`:
+Create `roi-plus/lib/roy/handlers/training-handlers.ts`:
 
 ```typescript
-import type { ActionHandler } from "@/lib/jarvis/action-types";
-import { registerAction } from "@/lib/jarvis/action-executor";
+import type { ActionHandler } from "@/lib/roy/action-types";
+import { registerAction } from "@/lib/roy/action-executor";
 
 const handleStartRoleplay: ActionHandler = async (data, context) => {
   const scenarioType = (data.scenario_type as string) ?? (data.type as string) ?? "";
@@ -881,13 +881,13 @@ export function registerTrainingHandlers(): void {
 
 - [ ] **Step 2: Register handlers and update voice prompt**
 
-Modify `roi-plus/lib/jarvis/action-executor.ts` — add:
+Modify `roi-plus/lib/roy/action-executor.ts` — add:
 ```typescript
-import { registerTrainingHandlers } from "@/lib/jarvis/handlers/training-handlers";
+import { registerTrainingHandlers } from "@/lib/roy/handlers/training-handlers";
 registerTrainingHandlers();
 ```
 
-Modify `roi-plus/lib/jarvis/voice-prompts.ts` — add TRAINING section to ACTION_DEFINITIONS:
+Modify `roi-plus/lib/roy/voice-prompts.ts` — add TRAINING section to ACTION_DEFINITIONS:
 ```
 TRAINING:
 - START_ROLEPLAY: Start a role-play practice. Optional: scenario_type (listing/buyer/wholesaling/prospecting/difficult), topic (keywords). Suggests a matching scenario.
@@ -905,8 +905,8 @@ cd roi-plus && npm run build
 
 ```bash
 cd C:/Users/Chato/ROI+/.claude/worktrees/cool-jones
-git add roi-plus/lib/jarvis/handlers/training-handlers.ts roi-plus/lib/jarvis/action-executor.ts roi-plus/lib/jarvis/voice-prompts.ts
-git commit -m "feat: add 3 Jarvis training actions and update voice prompt"
+git add roi-plus/lib/roy/handlers/training-handlers.ts roi-plus/lib/roy/action-executor.ts roi-plus/lib/roy/voice-prompts.ts
+git commit -m "feat: add 3 Roy training actions and update voice prompt"
 git push
 ```
 
@@ -921,4 +921,4 @@ The user must paste `roi-plus/supabase/migrations/00004_roleplay.sql` into Supab
 3. Pick "Listing Presentation — Warm Referral" → read the brief → Start
 4. Have a 3-minute voice conversation with "Linda"
 5. End session → see star ratings + positive feedback
-6. Test Jarvis: "What should I practice today?" → get personalized suggestion
+6. Test Roy: "What should I practice today?" → get personalized suggestion

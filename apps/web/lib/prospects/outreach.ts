@@ -1,4 +1,4 @@
-import { generateStructuredResponse } from "@/lib/jarvis/client";
+import { generateStructuredResponse } from "@/lib/roy/client";
 import { sendSMS } from "@/lib/messaging/twilio";
 
 const DRAFT_PROMPT = `You are a real estate agent's AI assistant. Draft a personalized prospecting text message to a homeowner who may want to sell their home.

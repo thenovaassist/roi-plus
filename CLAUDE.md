@@ -6,7 +6,7 @@ The plan this repo follows is the "ROI Empire: Master Merge Plan" doc. Phase 1 (
 ## Repo layout
 
 ```
-apps/web/        Next.js app (was roi-plus): Jarvis, deals, contracts, training, prospects. Has its own AGENTS.md rules.
+apps/web/        Next.js app (was roi-plus): Roy, deals, contracts, training, prospects. Has its own AGENTS.md rules.
 workforce/       Python engine (was ROI AI Workforce v0.2): Maestro, Guardian, Courier and the agent roster.
   src/roi/       one module per agent in agents/, db.py (SQLite + Postgres), queue.py (worker pool), llm.py (models + budget)
   src/roi/crm/   CRM adapters (fub.py first; boldtrail/lofty next). Agents use ctx.crm, never a CRM's own API
@@ -15,12 +15,12 @@ workforce/       Python engine (was ROI AI Workforce v0.2): Maestro, Guardian, C
                             Agents ask route(ctx, need) (book_appointment, check_availability, send_text, listings...)
                             instead of assuming what a CRM can do
   src/roi/mls/    the brokerage's licensed MLS feed: read-only RESO Web API client + Scout's sync into workforce.mls_listings.
-                  Scout and Jarvis (apps/web/lib/jarvis/handlers/mls-handlers.ts) read the copy, never the MLS directly
+                  Scout and Roy (apps/web/lib/roy/handlers/mls-handlers.ts) read the copy, never the MLS directly
   src/roi/agents/cma.py  on-the-fly CMA (radius comps + absorption) from the MLS copy; reports/cma_pdf.py = branded PDF.
-                  Jarvis files it via workforce.request_cma(); email to the agent / named clients goes through Guardian
+                  Roy files it via workforce.request_cma(); email to the agent / named clients goes through Guardian
   src/roi/outreach.py  Sofia outreach campaigns (the old isaiah-agent loop) + run and daily summaries
   tests/         golden + failure fixtures; run on SQLite by default, on Postgres with ROI_TEST_DSN
-supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS, 00012 = crm_profile, 00013 = mls_listings, 00014 = cma_reports + request_cma/send_cma
+supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS, 00012 = crm_profile, 00013 = mls_listings, 00014 = cma_reports + request_cma/send_cma, 00015 = Jarvis renamed to Roy (roy_insights, roy_style)
 config/          policy.defaults.yaml (every number), roster.example.yaml
 config/crm/      what ROI knows about each CRM's API (fub.yaml researched; boldtrail/lofty not yet)
 tenants/<slug>/  per-team policy + roster written by Roy (never secrets)

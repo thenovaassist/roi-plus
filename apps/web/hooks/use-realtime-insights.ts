@@ -14,17 +14,17 @@ export function useRealtimeInsights() {
     if (!user) return;
 
     const channel = supabase
-      .channel("jarvis-insights-realtime")
+      .channel("roy-insights-realtime")
       .on(
         "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
-          table: "jarvis_insights",
+          table: "roy_insights",
           filter: `user_id=eq.${user.id}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["jarvis-insights"] });
+          queryClient.invalidateQueries({ queryKey: ["roy-insights"] });
         }
       )
       .subscribe();

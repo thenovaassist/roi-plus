@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { KpiRow } from "@/components/modules/command-center/kpi-row";
-import { BriefingBar } from "@/components/modules/jarvis/briefing-bar";
+import { BriefingBar } from "@/components/modules/roy/briefing-bar";
 import { DealsAttention } from "@/components/modules/command-center/deals-attention";
 import { TodaysTasks } from "@/components/modules/command-center/todays-tasks";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ export default function CommandCenterPage() {
             <div className="space-y-0.5">
               <p className="text-sm font-medium">Complete your market setup</p>
               <p className="text-xs text-muted-foreground">
-                Tell Jarvis where you work so it can give you personalized insights and talking points.
+                Tell Roy where you work so it can give you personalized insights and talking points.
               </p>
             </div>
           </div>
@@ -59,10 +59,10 @@ export default function CommandCenterPage() {
         </div>
       )}
 
-      {/* Jarvis Briefing Bar */}
-      <BriefingBar onOpenJarvis={() => {
-        // The Jarvis sidebar toggle is controlled by the parent layout.
-        // The top-bar Jarvis button already opens the sidebar.
+      {/* Roy Briefing Bar */}
+      <BriefingBar onOpenRoy={() => {
+        // The Roy sidebar toggle is controlled by the parent layout.
+        // The top-bar Roy button already opens the sidebar.
       }} />
 
       {/* KPI Row */}

@@ -1,5 +1,5 @@
 """Scout's MLS sync: keeps the team's copy of its licensed feed fresh, so Scout, Booker's CMA comps and
-Jarvis's MLS search read the database instead of calling the MLS on every question.
+Roy's MLS search read the database instead of calling the MLS on every question.
 
 Runs only when Census's route says listings come from the MLS feed AND the license allows a copy
 (integrations.mls.cache). Pulls only records changed since the last one it holds. Read-only on the MLS side.

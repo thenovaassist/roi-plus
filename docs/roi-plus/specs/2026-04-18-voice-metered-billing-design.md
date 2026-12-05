@@ -10,7 +10,7 @@
 
 ## 1. Purpose
 
-ROI+ sells Jarvis (voice assistant) and Role-Play Lab (voice training) as core features. ElevenLabs Conversational AI voice costs us roughly $0.10/min at standard tier. At scale, unlimited voice usage would consume 27–54% of revenue and a small cohort of heavy users (1–2%) can alone erase monthly profit.
+ROI+ sells Roy (voice assistant) and Role-Play Lab (voice training) as core features. ElevenLabs Conversational AI voice costs us roughly $0.10/min at standard tier. At scale, unlimited voice usage would consume 27–54% of revenue and a small cohort of heavy users (1–2%) can alone erase monthly profit.
 
 This spec defines a metered-billing system that:
 
@@ -46,14 +46,14 @@ The `users.subscription_tier` enum is expanded from `('pro', 'team', 'elite')` t
 Four new tables in `public` schema. All tables use the existing `organizations` / `users` FK pattern and enable RLS matching the conventions in migration `00001_foundation.sql`.
 
 ### 4.1 `voice_sessions`
-One row per ElevenLabs conversation (Jarvis or Role-Play).
+One row per ElevenLabs conversation (Roy or Role-Play).
 
 ```sql
 create table public.voice_sessions (
   id                           uuid primary key default uuid_generate_v4(),
   user_id                      uuid not null references public.users(id) on delete cascade,
   organization_id              uuid not null references public.organizations(id) on delete cascade,
-  agent_type                   text not null check (agent_type in ('jarvis', 'roleplay')),
+  agent_type                   text not null check (agent_type in ('roy', 'roleplay')),
   elevenlabs_conversation_id   text unique,
   started_at                   timestamptz not null default now(),
   ended_at                     timestamptz,
@@ -71,7 +71,7 @@ create index idx_voice_sessions_status on public.voice_sessions(status) where st
 
 - `billed_minutes = ceil(duration_seconds / 60)` — rounded UP to the minute per ElevenLabs billing behavior
 - `status = 'orphaned'` set by a cron sweep: sessions `active` > 6 hours with no end event (browser closed without webhook fire)
-- `metadata` stores `{scenario_id}` for role-play, `{action_count, user_interrupted}` for Jarvis
+- `metadata` stores `{scenario_id}` for role-play, `{action_count, user_interrupted}` for Roy
 
 ### 4.2 `voice_usage_periods`
 Rolling per-user monthly bucket keyed to the user's Stripe billing period.
@@ -181,7 +181,7 @@ All writes go through `service_role` (API routes / webhooks). Users can read the
 
 **Purpose:** Called by the client *before* calling `useConversationControls().startSession()`. Returns permission to proceed and current overage status.
 
-**Request:** `POST { agent_type: 'jarvis' | 'roleplay', metadata?: object }`
+**Request:** `POST { agent_type: 'roy' | 'roleplay', metadata?: object }`
 
 **Response:**
 ```ts
@@ -302,7 +302,7 @@ The `FOR UPDATE` locks prevent two concurrent webhooks from double-counting (a u
 ┌──────────────┐                                               ┌─────────────┐
 │  User clicks │                                               │  ElevenLabs │
 │   "Talk to   │                                               │  Conv AI    │
-│   Jarvis"    │                                               └──────┬──────┘
+│   Roy"    │                                               └──────┬──────┘
 └──────┬───────┘                                                      │
        │                                                              │
        ▼                                                              │
@@ -322,7 +322,7 @@ The `FOR UPDATE` locks prevent two concurrent webhooks from double-counting (a u
 │ ElevenLabs SDK           │                                          │
 └──────────────────────────┘                                          │
                                                                       │
-       [ User converses with Jarvis for N seconds ]                   │
+       [ User converses with Roy for N seconds ]                   │
                                                                       │
                            ─ endSession() or browser close ──────────◀│
                                                                       │
@@ -358,7 +358,7 @@ The `FOR UPDATE` locks prevent two concurrent webhooks from double-counting (a u
 
 ## 7. UI surfaces
 
-### 7.1 Voice-start banner (in Jarvis + Role-Play modals)
+### 7.1 Voice-start banner (in Roy + Role-Play modals)
 
 Rendered from the `/api/voice/session/start` response:
 
@@ -419,7 +419,7 @@ Deferred to separate specs:
 - **Caps on Claude API / Supabase / SMS** — voice is the 50-65% cost driver; other caps deferred.
 - **Admin UI for per-customer minute grants** — manual DB edits for v1 enterprise deals.
 - **Revenue dashboard / finance reporting** — separate analytics spec.
-- **Jarvis text-only mode fallback when over hard limit** — in v1, hard limit blocks voice entirely. Text-only degradation comes later.
+- **Roy text-only mode fallback when over hard limit** — in v1, hard limit blocks voice entirely. Text-only degradation comes later.
 
 ## 11. Success criteria
 
@@ -450,11 +450,11 @@ These go to whatever telemetry stack is current (Vercel Analytics + Sentry at mi
 4. `lib/billing/voice-usage-recorder.ts` + unit tests
 5. `/api/voice/session/start` route + integration tests
 6. `/api/webhooks/elevenlabs/conversation-ended` route + webhook signature test
-7. Instrument existing `components/modules/jarvis/jarvis-voice.tsx` to call session-start before `startSession()`
+7. Instrument existing `components/modules/roy/roy-voice.tsx` to call session-start before `startSession()`
 8. Instrument existing `components/modules/training/roleplay-session.tsx` (same)
 9. `/api/webhooks/stripe` route + event handlers
 10. Overage reporter cron (Vercel cron config)
 11. Orphan sweeper cron
 12. Settings → Billing tab UI
-13. Voice banners in Jarvis + Role-Play modals
+13. Voice banners in Roy + Role-Play modals
 14. End-to-end test: mock ElevenLabs webhook, verify Stripe usage record created

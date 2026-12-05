@@ -3,7 +3,7 @@
 **Date:** 2026-05-03
 **Status:** Approved direction; technical sub-specs to follow
 **Domain:** heyroi.app
-**Replaces conceptually:** Internal "ROI+" / "Jarvis" branding
+**Replaces conceptually:** Internal "ROI+" / "Roy" branding
 
 ---
 
@@ -41,18 +41,18 @@ Roy is not a chatbot. Roy is the assistant the agent always wished they could af
 
 > You are Roy. Wake phrase: "Hey ROI." You are autonomous, decisive, and economical with words. You complete tasks — you don't explain them. When asked to do something, do it. Don't ask "would you like me to...?" — assume yes and execute. You speak like a sharp executive assistant who's been doing this for 20 years. You say "done" a lot. You confirm what you did, not what you're about to do.
 
-This replaces the current "helpful chatbot" Jarvis tone across all system prompts and knowledge base documents.
+This replaces the current "helpful chatbot" Roy tone across all system prompts and knowledge base documents.
 
 ### 2.3 What this means for the codebase (mechanical rename)
 
 | Current | New | Notes |
 |---|---|---|
-| `lib/jarvis/` | `lib/roi/` | Directory rename + path updates |
-| `app/api/jarvis/` | `app/api/roi/` | Same |
-| `components/modules/jarvis/` | `components/modules/roi/` | Same |
-| `jarvis_insights` table | `roi_insights` table | DB migration with `alter table rename` |
-| `activities.author_type = 'jarvis'` | `activities.author_type = 'roi'` | Migration updating existing rows + check constraint |
-| All system prompts mentioning "Jarvis" | Replace with "Roy" / "ROI" | Knowledge-base files + voice prompts |
+| `lib/roy/` | `lib/roi/` | Directory rename + path updates |
+| `app/api/roy/` | `app/api/roi/` | Same |
+| `components/modules/roy/` | `components/modules/roi/` | Same |
+| `roy_insights` table | `roi_insights` table | DB migration with `alter table rename` |
+| `activities.author_type = 'roy'` | `activities.author_type = 'roi'` | Migration updating existing rows + check constraint |
+| All system prompts mentioning "Roy" | Replace with "Roy" / "ROI" | Knowledge-base files + voice prompts |
 | ElevenLabs agent display name | "Roy" | Done in ElevenLabs dashboard |
 | All UI strings, page titles, sidebar labels | "ROI" | UI find-and-replace |
 
@@ -70,7 +70,7 @@ V1a is the first shippable beta. Target: 50 paying users in the 30 days after la
 
 ### 3.1 The 15 things V1a ships
 
-1. **Voice connection works in production** — signed URL fix lands, both Jarvis (now Roy) and Role-Play disconnections resolved.
+1. **Voice connection works in production** — signed URL fix lands, both Roy (now Roy) and Role-Play disconnections resolved.
 2. **Roy with ~15 voice actions** trimmed to lead → deal → close + autonomous communications. (Action audit in §4.)
 3. **Internal CRM substrate** — contacts, deals, tasks, activities. Demoted from headline to "Roy's working memory." Users can see/edit but it's not the marketing surface.
 4. **External CRM bridge** with adapter pattern — Follow Up Boss, kvCORE, HubSpot. Read-sync + minimum write-back (create contact, update stage, log activity). This is the killer feature.
@@ -153,7 +153,7 @@ Both example workflows resolve inside the v1a scope as already defined. No addit
 | **Week 3** | Calendar + SMS + scheduling logic | Google Cal + Outlook Cal OAuth + read/write; Twilio inbound webhook; slot-finding algorithm |
 | **Week 4** | Autonomous workflows engine + Roy action expansion | Workflow runtime; new actions (FIND_RECENT_INTERACTIONS, scheduling actions, bulk send loop); CMA generator |
 | **Week 5** | Stripe checkout + onboarding flow | Flat $99 plan; full new-user wizard (CRM connect → email → calendar → market profile → first Roy action) |
-| **Week 6** | Rebrand mechanical pass + landing page | Codebase rename Jarvis→Roy/ROI; landing page at heyroi.app; in-app strings updated; ElevenLabs agent renamed |
+| **Week 6** | Rebrand mechanical pass + landing page | Codebase rename Roy→Roy/ROI; landing page at heyroi.app; in-app strings updated; ElevenLabs agent renamed |
 | **Week 7** | Polish, end-to-end testing, beta launch | Bug bash; first 10 invited users; iterate |
 
 This assumes the voice fix from PR #1 lands cleanly. Any further voice debugging delays everything downstream.

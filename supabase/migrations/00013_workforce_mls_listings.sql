@@ -1,5 +1,5 @@
 -- The team's copy of its licensed MLS feed (RESO Web API), kept by Scout's sync. Read-only data from the MLS;
--- only written when integrations.mls.cache is true (the license allows a local copy). Jarvis reads it in the app.
+-- only written when integrations.mls.cache is true (the license allows a local copy). Roy reads it in the app.
 create table if not exists workforce.mls_listings (
   organization_id  text not null references public.organizations(slug) on delete cascade on update cascade,
   listing_key      text not null,

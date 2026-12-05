@@ -24,7 +24,7 @@ roi-plus/
 │   │   ├── login/page.tsx         # Login page
 │   │   └── signup/page.tsx        # Signup page
 │   ├── (dashboard)/
-│   │   ├── layout.tsx             # Sidebar + top bar + Jarvis sidebar shell
+│   │   ├── layout.tsx             # Sidebar + top bar + Roy sidebar shell
 │   │   ├── page.tsx               # Command Center placeholder
 │   │   ├── deals/page.tsx         # Deals placeholder
 │   │   └── settings/
@@ -54,7 +54,7 @@ roi-plus/
 │   ├── layout/
 │   │   ├── sidebar.tsx            # Main navigation sidebar
 │   │   ├── top-bar.tsx            # Top bar with search, theme toggle, user menu
-│   │   ├── jarvis-sidebar.tsx     # Right-side Jarvis panel (shell only)
+│   │   ├── roy-sidebar.tsx     # Right-side Roy panel (shell only)
 │   │   └── user-menu.tsx          # User dropdown (profile, settings, logout)
 │   └── auth/
 │       ├── login-form.tsx         # Login form component
@@ -556,7 +556,7 @@ export interface Database {
           timezone: string;
           preferences: Json | null;
           subscription_tier: "pro" | "team" | "elite";
-          jarvis_style: Json | null;
+          roy_style: Json | null;
           created_at: string;
           updated_at: string;
         };
@@ -571,7 +571,7 @@ export interface Database {
           timezone?: string;
           preferences?: Json | null;
           subscription_tier?: "pro" | "team" | "elite";
-          jarvis_style?: Json | null;
+          roy_style?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -586,7 +586,7 @@ export interface Database {
           timezone?: string;
           preferences?: Json | null;
           subscription_tier?: "pro" | "team" | "elite";
-          jarvis_style?: Json | null;
+          roy_style?: Json | null;
           updated_at?: string;
         };
       };
@@ -1239,7 +1239,7 @@ git commit -m "feat: add login and signup pages with email + Google OAuth"
 - Create: `roi-plus/app/(dashboard)/layout.tsx`
 - Create: `roi-plus/components/layout/sidebar.tsx`
 - Create: `roi-plus/components/layout/top-bar.tsx`
-- Create: `roi-plus/components/layout/jarvis-sidebar.tsx`
+- Create: `roi-plus/components/layout/roy-sidebar.tsx`
 - Create: `roi-plus/components/layout/user-menu.tsx`
 
 - [ ] **Step 1: Create the sidebar component**
@@ -1466,11 +1466,11 @@ import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/layout/user-menu";
 
 interface TopBarProps {
-  onToggleJarvis: () => void;
-  jarvisOpen: boolean;
+  onToggleRoy: () => void;
+  royOpen: boolean;
 }
 
-export function TopBar({ onToggleJarvis, jarvisOpen }: TopBarProps) {
+export function TopBar({ onToggleRoy, royOpen }: TopBarProps) {
   const { theme, setTheme } = useTheme();
 
   return (
@@ -1481,13 +1481,13 @@ export function TopBar({ onToggleJarvis, jarvisOpen }: TopBarProps) {
 
       <div className="flex items-center gap-2">
         <Button
-          variant={jarvisOpen ? "default" : "ghost"}
+          variant={royOpen ? "default" : "ghost"}
           size="sm"
-          onClick={onToggleJarvis}
+          onClick={onToggleRoy}
           className="gap-2"
         >
           <Sparkles className="h-4 w-4" />
-          <span className="hidden sm:inline">Jarvis</span>
+          <span className="hidden sm:inline">Roy</span>
         </Button>
 
         <Button
@@ -1508,9 +1508,9 @@ export function TopBar({ onToggleJarvis, jarvisOpen }: TopBarProps) {
 }
 ```
 
-- [ ] **Step 4: Create the Jarvis sidebar shell**
+- [ ] **Step 4: Create the Roy sidebar shell**
 
-Create `roi-plus/components/layout/jarvis-sidebar.tsx`:
+Create `roi-plus/components/layout/roy-sidebar.tsx`:
 
 ```typescript
 "use client";
@@ -1519,12 +1519,12 @@ import { Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-interface JarvisSidebarProps {
+interface RoySidebarProps {
   open: boolean;
   onClose: () => void;
 }
 
-export function JarvisSidebar({ open, onClose }: JarvisSidebarProps) {
+export function RoySidebar({ open, onClose }: RoySidebarProps) {
   if (!open) return null;
 
   return (
@@ -1535,7 +1535,7 @@ export function JarvisSidebar({ open, onClose }: JarvisSidebarProps) {
           <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary">
             <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
-          <span className="text-sm font-semibold">Jarvis</span>
+          <span className="text-sm font-semibold">Roy</span>
         </div>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
           <X className="h-4 w-4" />
@@ -1548,7 +1548,7 @@ export function JarvisSidebar({ open, onClose }: JarvisSidebarProps) {
           <div className="rounded-lg border border-dashed p-4 text-center">
             <Sparkles className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
             <p className="text-sm text-muted-foreground">
-              Jarvis intelligence coming soon.
+              Roy intelligence coming soon.
             </p>
             <p className="mt-1 text-xs text-muted-foreground/60">
               Proactive insights, quick actions, and workflows will appear here.
@@ -1562,7 +1562,7 @@ export function JarvisSidebar({ open, onClose }: JarvisSidebarProps) {
         <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2">
           <input
             type="text"
-            placeholder="Ask Jarvis anything..."
+            placeholder="Ask Roy anything..."
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
             disabled
           />
@@ -1583,14 +1583,14 @@ Create `roi-plus/app/(dashboard)/layout.tsx`:
 import { useState } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/top-bar";
-import { JarvisSidebar } from "@/components/layout/jarvis-sidebar";
+import { RoySidebar } from "@/components/layout/roy-sidebar";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [jarvisOpen, setJarvisOpen] = useState(false);
+  const [royOpen, setRoyOpen] = useState(false);
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -1598,8 +1598,8 @@ export default function DashboardLayout({
 
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopBar
-          onToggleJarvis={() => setJarvisOpen(!jarvisOpen)}
-          jarvisOpen={jarvisOpen}
+          onToggleRoy={() => setRoyOpen(!royOpen)}
+          royOpen={royOpen}
         />
 
         <main className="flex-1 overflow-y-auto bg-background p-6">
@@ -1607,9 +1607,9 @@ export default function DashboardLayout({
         </main>
       </div>
 
-      <JarvisSidebar
-        open={jarvisOpen}
-        onClose={() => setJarvisOpen(false)}
+      <RoySidebar
+        open={royOpen}
+        onClose={() => setRoyOpen(false)}
       />
     </div>
   );
@@ -1620,7 +1620,7 @@ export default function DashboardLayout({
 
 ```bash
 git add -A
-git commit -m "feat: add dashboard layout with sidebar, top bar, and Jarvis panel shell"
+git commit -m "feat: add dashboard layout with sidebar, top bar, and Roy panel shell"
 ```
 
 ---
@@ -1659,7 +1659,7 @@ export default function CommandCenterPage() {
             Command Center — Phase 5
           </p>
           <p className="mt-1 text-xs text-muted-foreground/60">
-            KPIs, Jarvis briefing, deals needing attention, and today&apos;s
+            KPIs, Roy briefing, deals needing attention, and today&apos;s
             tasks.
           </p>
         </div>
@@ -1782,7 +1782,7 @@ Create `roi-plus/supabase/migrations/00001_foundation.sql`:
 ```sql
 -- ROI+ Foundation Schema
 -- Core tables for users, organizations, contacts, deals, milestones,
--- stakeholders, activities, tasks, Jarvis insights, workflows, messages,
+-- stakeholders, activities, tasks, Roy insights, workflows, messages,
 -- integrations, emails, and sync log.
 
 -- ============================================================
@@ -1818,7 +1818,7 @@ create table public.users (
   timezone text not null default 'America/Denver',
   preferences jsonb default '{}',
   subscription_tier text not null default 'pro' check (subscription_tier in ('pro', 'team', 'elite')),
-  jarvis_style jsonb default '{}',
+  roy_style jsonb default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -1935,9 +1935,9 @@ create table public.activities (
   organization_id uuid not null references public.organizations(id) on delete cascade,
   entity_type text not null check (entity_type in ('deal', 'contact')),
   entity_id uuid not null,
-  activity_type text not null check (activity_type in ('note', 'email', 'text', 'call', 'milestone_update', 'jarvis_alert', 'document_upload', 'status_change')),
+  activity_type text not null check (activity_type in ('note', 'email', 'text', 'call', 'milestone_update', 'roy_alert', 'document_upload', 'status_change')),
   content text,
-  author_type text not null default 'user' check (author_type in ('user', 'jarvis', 'system')),
+  author_type text not null default 'user' check (author_type in ('user', 'roy', 'system')),
   author_id uuid,
   created_at timestamptz not null default now()
 );
@@ -1953,7 +1953,7 @@ create table public.tasks (
   user_id uuid not null references public.users(id),
   title text not null,
   description text,
-  source text not null default 'manual' check (source in ('manual', 'jarvis', 'workflow')),
+  source text not null default 'manual' check (source in ('manual', 'roy', 'workflow')),
   related_entity_type text,
   related_entity_id uuid,
   status text not null default 'pending' check (status in ('pending', 'completed', 'dismissed')),
@@ -1965,9 +1965,9 @@ create table public.tasks (
 create index idx_tasks_user_status on public.tasks(organization_id, user_id, status, due_date);
 
 -- ============================================================
--- JARVIS INSIGHTS
+-- ROY INSIGHTS
 -- ============================================================
-create table public.jarvis_insights (
+create table public.roy_insights (
   id uuid primary key default uuid_generate_v4(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   user_id uuid not null references public.users(id),
@@ -1982,7 +1982,7 @@ create table public.jarvis_insights (
   created_at timestamptz not null default now()
 );
 
-create index idx_insights_user_status on public.jarvis_insights(organization_id, user_id, status, urgency);
+create index idx_insights_user_status on public.roy_insights(organization_id, user_id, status, urgency);
 
 -- ============================================================
 -- WORKFLOWS
@@ -2095,7 +2095,7 @@ create table public.emails (
   body_html text,
   thread_id text,
   status text not null default 'received' check (status in ('received', 'draft', 'pending_approval', 'sent', 'failed')),
-  source text not null default 'gmail' check (source in ('gmail', 'outlook', 'jarvis_draft')),
+  source text not null default 'gmail' check (source in ('gmail', 'outlook', 'roy_draft')),
   opened_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -2116,7 +2116,7 @@ alter table public.deal_milestones enable row level security;
 alter table public.deal_stakeholders enable row level security;
 alter table public.activities enable row level security;
 alter table public.tasks enable row level security;
-alter table public.jarvis_insights enable row level security;
+alter table public.roy_insights enable row level security;
 alter table public.workflows enable row level security;
 alter table public.workflow_runs enable row level security;
 alter table public.message_queue enable row level security;
@@ -2177,8 +2177,8 @@ create policy "activities_org_isolation" on public.activities
 create policy "tasks_org_isolation" on public.tasks
   for all using (organization_id = public.user_org_id());
 
--- Jarvis insights
-create policy "insights_org_isolation" on public.jarvis_insights
+-- Roy insights
+create policy "insights_org_isolation" on public.roy_insights
   for all using (organization_id = public.user_org_id());
 
 -- Workflows
@@ -2285,7 +2285,7 @@ npx supabase db push
 - [ ] **Step 3: Verify tables exist**
 
 In the Supabase dashboard, check that all 15 tables were created:
-organizations, users, contacts, deals, deal_milestones, deal_stakeholders, activities, tasks, jarvis_insights, workflows, workflow_runs, message_queue, integrations, sync_log, emails.
+organizations, users, contacts, deals, deal_milestones, deal_stakeholders, activities, tasks, roy_insights, workflows, workflow_runs, message_queue, integrations, sync_log, emails.
 
 - [ ] **Step 4: Commit**
 
@@ -2328,8 +2328,8 @@ Sign up with a test email. Check that:
 
 After signing in, verify:
 1. Left sidebar with R+ logo and nav icons visible
-2. Top bar with Jarvis toggle, theme switcher, and user avatar
-3. Clicking Jarvis button opens the right sidebar
+2. Top bar with Roy toggle, theme switcher, and user avatar
+3. Clicking Roy button opens the right sidebar
 4. Theme toggle switches between light and dark mode
 5. User menu shows email and sign out option
 6. Signing out redirects to /login

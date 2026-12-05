@@ -8,9 +8,9 @@
 
 ## 1. Overview
 
-ROI+ is an all-in-one operating system for real estate agents. It consolidates prospecting, deal management, AI-powered automation, sales training, listing marketing, and analytics into a single app with a Jarvis AI assistant orchestrating everything.
+ROI+ is an all-in-one operating system for real estate agents. It consolidates prospecting, deal management, AI-powered automation, sales training, listing marketing, and analytics into a single app with a Roy AI assistant orchestrating everything.
 
-**MVP scope (Month 1):** Command Center + Deal Management + Jarvis AI Layer + Integrations Hub. Prospecting, Role-Play Lab, Listing Studio, and Analytics are deferred to months 2-6.
+**MVP scope (Month 1):** Command Center + Deal Management + Roy AI Layer + Integrations Hub. Prospecting, Role-Play Lab, Listing Studio, and Analytics are deferred to months 2-6.
 
 **Starting point:** Fresh build from scratch per the game plan. The existing Isaiah prospecting agent (Python) is reference material only — its logic will be ported into the Auto-Prospecting Bot feature when we build the Elite tier (Month 4-6).
 
@@ -27,7 +27,7 @@ ROI+ is an all-in-one operating system for real estate agents. It consolidates p
 | Styling | Tailwind CSS with CSS variables for theme tokens |
 | Backend | Supabase (PostgreSQL + Auth + Realtime + Edge Functions + Vault) |
 | AI / LLM | Claude API via Anthropic SDK — structured outputs with Zod schemas |
-| Voice (deferred) | ElevenLabs for Jarvis voice interface (Month 5+) |
+| Voice (deferred) | ElevenLabs for Roy voice interface (Month 5+) |
 | Billing | Stripe for subscription management |
 | Email | Google Gmail API + Microsoft Graph API via OAuth 2.0 |
 | Calendar | Google Calendar API + Microsoft Graph API via OAuth 2.0 |
@@ -50,7 +50,7 @@ roi-plus/
 │   │   ├── signup/page.tsx
 │   │   └── onboarding/page.tsx
 │   ├── (dashboard)/              # Authenticated layout wrapper
-│   │   ├── layout.tsx            # Sidebar nav + Jarvis sidebar + top bar
+│   │   ├── layout.tsx            # Sidebar nav + Roy sidebar + top bar
 │   │   ├── page.tsx              # Command Center (home)
 │   │   ├── deals/
 │   │   │   ├── page.tsx          # Deal list view
@@ -65,7 +65,7 @@ roi-plus/
 │   ├── portal/
 │   │   └── [slug]/page.tsx       # Public client portal (no auth)
 │   └── api/                      # API routes
-│       ├── jarvis/               # Claude API calls, workflow execution
+│       ├── roy/               # Claude API calls, workflow execution
 │       ├── deals/                # Deal CRUD, contract parsing
 │       ├── integrations/         # OAuth callbacks, webhook handlers
 │       └── sync/                 # CRM sync endpoints
@@ -74,11 +74,11 @@ roi-plus/
 │   └── modules/
 │       ├── command-center/       # Command Center components
 │       ├── deals/                # Deal module components
-│       ├── jarvis/               # Jarvis sidebar, briefing bar, workflow UI
+│       ├── roy/               # Roy sidebar, briefing bar, workflow UI
 │       └── settings/             # Settings & integrations components
 ├── lib/
 │   ├── supabase/                 # Client, server client, types, migrations
-│   ├── jarvis/
+│   ├── roy/
 │   │   ├── prompts/              # Versioned system prompts
 │   │   ├── workflows/            # Workflow engine (intent parser, query builder, executor)
 │   │   ├── insights.ts           # Proactive insight generator
@@ -164,13 +164,13 @@ The home screen. The "30-second test" — agent opens the app, knows exactly wha
 
 **Layout:** Single page, top-to-bottom priority stack. No tabs.
 
-### 5.1 Jarvis Briefing Bar
+### 5.1 Roy Briefing Bar
 - Position: top of page, full width
-- One-line proactive insight from Jarvis + expandable detail
+- One-line proactive insight from Roy + expandable detail
 - Not a chatbot — a morning briefing that updates throughout the day
 - Examples: "Chen appraisal due tomorrow — call the appraiser" / "3 new hot leads from Zillow overnight"
-- Click expands into the Jarvis sidebar (right panel) with full context and quick actions
-- Data source: `jarvis_insights` table, filtered to `urgency = 'critical'` or most recent
+- Click expands into the Roy sidebar (right panel) with full context and quick actions
+- Data source: `roy_insights` table, filtered to `urgency = 'critical'` or most recent
 
 ### 5.2 KPI Row
 - 4 metric cards in a horizontal row
@@ -183,16 +183,16 @@ The home screen. The "30-second test" — agent opens the app, knows exactly wha
 ### 5.3 Deals Needing Attention
 - Table/list sorted by urgency: red (critical) → yellow (warning) → green (on track)
 - Each row: deal name (property address), one-line issue description, severity badge
-- Data source: active deals with `health_score < 70` or overdue milestones, enriched with latest `jarvis_insights`
+- Data source: active deals with `health_score < 70` or overdue milestones, enriched with latest `roy_insights`
 - Click navigates to deal detail
 
 ### 5.4 Today's Tasks
 - Checkbox list combining AI-generated tasks and manually added tasks
-- Jarvis suggests tasks based on: deal milestone deadlines, follow-up cadence for contacts, lead temperature changes
+- Roy suggests tasks based on: deal milestone deadlines, follow-up cadence for contacts, lead temperature changes
 - Agent can dismiss, complete, snooze, or add their own tasks
 - Completed tasks persist (struck through) until end of day
 
-### 5.5 Jarvis Sidebar
+### 5.5 Roy Sidebar
 - Right-side panel, collapsible, available on every page within `(dashboard)/layout.tsx`
 - Context-aware: content changes based on which page/deal/contact the agent is viewing
 - On Command Center: prioritized daily briefing with quick actions
@@ -264,18 +264,18 @@ The stickiness engine. Once agents track deals here, switching costs are enormou
 - Reminder cadence configurable per agent in settings
 - Calendar events auto-update when dates change in ROI+ (requires OAuth connection)
 
-**Overdue logic:** If today passes a milestone date and it's not complete → auto-flags overdue → turns red on timeline → triggers Jarvis alert → tanks health score → in-app notification
+**Overdue logic:** If today passes a milestone date and it's not complete → auto-flags overdue → turns red on timeline → triggers Roy alert → tanks health score → in-app notification
 
 **Custom milestones:** Agent can add any milestone at any position (HOA doc review, septic inspection, roof cert, etc.). Custom milestones behave identically to template milestones.
 
 **Right column (~40%):** Activity Feed + Stakeholders
 
-**Activity Feed:** Chronological log of all activity on the deal — notes, emails, texts, status changes, Jarvis alerts, document uploads. Both agents and Jarvis write to this feed. Each entry shows author (user avatar or Jarvis icon), timestamp, and content.
+**Activity Feed:** Chronological log of all activity on the deal — notes, emails, texts, status changes, Roy alerts, document uploads. Both agents and Roy write to this feed. Each entry shows author (user avatar or Roy icon), timestamp, and content.
 
 **Stakeholder Panel:** Collapsible section listing all deal parties:
 - Roles: buyer, seller, buyer's agent, seller's agent, lender, title company, inspector, appraiser, attorney, other
 - Each: name, email, phone, company, last activity date
-- Jarvis flags stakeholders who've gone silent (no activity in X days)
+- Roy flags stakeholders who've gone silent (no activity in X days)
 
 ### 6.3 Contract Parsing
 
@@ -295,9 +295,9 @@ The stickiness engine. Once agents track deals here, switching costs are enormou
   - Days-to-close trajectory (on track vs slipping)
   - Stakeholder responsiveness (last activity date for each stakeholder)
   - Document completeness (required docs uploaded vs missing)
-  - Jarvis risk flags (lender silence, appraisal gap risk, etc.)
+  - Roy risk flags (lender silence, appraisal gap risk, etc.)
 - Score 0-100: green (70-100), yellow (40-69), red (0-39)
-- Score changes trigger `jarvis_insights` entries — "Garcia deal dropped from 72 to 54: lender hasn't responded in 5 days"
+- Score changes trigger `roy_insights` entries — "Garcia deal dropped from 72 to 54: lender hasn't responded in 5 days"
 
 ### 6.5 Client Portal
 
@@ -311,13 +311,13 @@ The stickiness engine. Once agents track deals here, switching costs are enormou
 
 ---
 
-## 7. Jarvis AI Layer
+## 7. Roy AI Layer
 
 Not a module with its own pages. A service layer that every module calls. Two halves: intelligence (read) and workflows (write).
 
 ### 7.1 Intelligence — Proactive Insights
 
-**Generation:** Supabase Edge Function runs every 2 hours during business hours (8 AM - 8 PM agent-local-time). Queries all active deals, contacts, and recent activity. Sends batched context to Claude API with structured output schema. Writes `jarvis_insights` rows.
+**Generation:** Supabase Edge Function runs every 2 hours during business hours (8 AM - 8 PM agent-local-time). Queries all active deals, contacts, and recent activity. Sends batched context to Claude API with structured output schema. Writes `roy_insights` rows.
 
 **Delivery:**
 - Command Center briefing bar (most urgent insight)
@@ -333,7 +333,7 @@ Not a module with its own pages. A service layer that every module calls. Two ha
 
 ### 7.2 Quick Actions
 
-Jarvis suggests one-click actions attached to insights:
+Roy suggests one-click actions attached to insights:
 - "Draft check-in email to Garcia's lender" → generates email → agent reviews → send
 - "Schedule follow-up call with Chen" → adds to task list with suggested time
 - "Mark milestone complete" → updates deal timeline
@@ -343,7 +343,7 @@ Every action requires agent confirmation. No fully autonomous actions in v1.
 
 ### 7.3 Workflows — Execution Engine
 
-Agent gives natural language instruction → Jarvis builds execution plan → shows preview → agent approves → Jarvis executes.
+Agent gives natural language instruction → Roy builds execution plan → shows preview → agent approves → Roy executes.
 
 **Workflow pipeline:**
 
@@ -390,10 +390,10 @@ Agent gives natural language instruction → Jarvis builds execution plan → sh
 
 ### 7.4 Claude API Integration Pattern
 
-- All Claude calls route through `lib/jarvis/` — single service layer
+- All Claude calls route through `lib/roy/` — single service layer
 - Every call uses structured outputs (Zod → JSON Schema) for typed, reliable responses
-- System prompts versioned in `lib/jarvis/prompts/` — not hardcoded
-- Context builder in `lib/jarvis/context-builder.ts` assembles relevant data per request type
+- System prompts versioned in `lib/roy/prompts/` — not hardcoded
+- Context builder in `lib/roy/context-builder.ts` assembles relevant data per request type
 - Token budgets enforced per call to control costs
 - Caching: deal insights cached 1 hour, contact summaries cached 24 hours
 - Rate limiting per user to prevent abuse
@@ -414,7 +414,7 @@ Central hub where agents connect all external accounts. Powers automation across
 - Google (Gmail) — OAuth 2.0
 - Microsoft (Outlook/365) — OAuth 2.0
 - Capabilities: read inbox (filtered to known contacts), send on behalf of agent, track opens, thread emails into deal/contact activity feeds
-- Jarvis can draft and send emails through agent's real address
+- Roy can draft and send emails through agent's real address
 
 **CRM:**
 - Follow Up Boss — API key + webhook (first adapter)
@@ -451,17 +451,17 @@ interface CRMAdapter {
 
 ### 8.3 Email Integration (Deeper Than Sync)
 
-- **Inbox visibility:** Jarvis reads incoming emails involving known contacts or deal stakeholders only — not the agent's entire inbox
+- **Inbox visibility:** Roy reads incoming emails involving known contacts or deal stakeholders only — not the agent's entire inbox
 - **Auto-threading:** Emails appear in the relevant contact's or deal's activity feed automatically
-- **Send as agent:** Jarvis workflows send from the agent's real email address. Recipient sees the agent, not ROI+.
-- **Draft & approve:** Jarvis drafts → review queue → agent approves → sends from their Gmail/Outlook
-- **Email parsing:** Emails from lenders/title on active deals get parsed by Jarvis for status updates. "Lender sent conditional approval" surfaces as a deal insight.
+- **Send as agent:** Roy workflows send from the agent's real email address. Recipient sees the agent, not ROI+.
+- **Draft & approve:** Roy drafts → review queue → agent approves → sends from their Gmail/Outlook
+- **Email parsing:** Emails from lenders/title on active deals get parsed by Roy for status updates. "Lender sent conditional approval" surfaces as a deal insight.
 
 ### 8.4 Security
 
 - OAuth tokens encrypted via Supabase Vault
 - Email body content accessible only to owning user (RLS)
-- Jarvis only reads emails involving known contacts
+- Roy only reads emails involving known contacts
 - Agent can revoke any integration instantly
 - No credentials pass through frontend — all OAuth flows complete server-side
 
@@ -477,7 +477,7 @@ interface CRMAdapter {
 - role: 'agent' | 'team_lead' | 'admin'
 - timezone, preferences (JSONB)
 - subscription_tier: 'pro' | 'team' | 'elite'
-- jarvis_style (JSONB) — learned communication style and tone preferences
+- roy_style (JSONB) — learned communication style and tone preferences
 
 **organizations**
 - id, name, branding (JSONB — logo URL, colors for client portal)
@@ -492,7 +492,7 @@ interface CRMAdapter {
 - lead_score (0-100, AI-calculated)
 - stage: 'new' | 'hot' | 'warm' | 'nurture' | 'archive' | 'client' | 'past_client'
 - tags (text[])
-- ai_summary (text) — Jarvis-generated contact brief
+- ai_summary (text) — Roy-generated contact brief
 - last_contacted_at, next_follow_up_at
 - external_crm_id, external_crm_source — for CRM sync mapping
 - metadata (JSONB) — flexible fields per source
@@ -531,13 +531,13 @@ interface CRMAdapter {
 - id, organization_id
 - entity_type: 'deal' | 'contact'
 - entity_id (polymorphic FK)
-- activity_type: 'note' | 'email' | 'text' | 'call' | 'milestone_update' | 'jarvis_alert' | 'document_upload' | 'status_change'
+- activity_type: 'note' | 'email' | 'text' | 'call' | 'milestone_update' | 'roy_alert' | 'document_upload' | 'status_change'
 - content (text)
-- author_type: 'user' | 'jarvis' | 'system'
+- author_type: 'user' | 'roy' | 'system'
 - author_id
 - created_at
 
-**jarvis_insights**
+**roy_insights**
 - id, organization_id, user_id
 - entity_type, entity_id
 - urgency: 'critical' | 'warning' | 'info'
@@ -600,14 +600,14 @@ interface CRMAdapter {
 - body_preview (text — first 200 chars), body_html (text)
 - thread_id (from Gmail/Outlook API)
 - status: 'received' | 'draft' | 'pending_approval' | 'sent' | 'failed'
-- source: 'gmail' | 'outlook' | 'jarvis_draft'
+- source: 'gmail' | 'outlook' | 'roy_draft'
 - opened_at (nullable)
 - created_at
 
 **tasks**
 - id, organization_id, user_id
 - title, description (nullable)
-- source: 'manual' | 'jarvis' | 'workflow'
+- source: 'manual' | 'roy' | 'workflow'
 - related_entity_type (nullable), related_entity_id (nullable)
 - status: 'pending' | 'completed' | 'dismissed'
 - due_date (nullable)
@@ -625,7 +625,7 @@ Every table with `organization_id` gets an RLS policy: users can only read/write
 - `activities`: (entity_type, entity_id, created_at)
 - `deal_milestones`: (deal_id, milestone_date, status)
 - `message_queue`: (status, scheduled_for)
-- `jarvis_insights`: (organization_id, user_id, status, urgency)
+- `roy_insights`: (organization_id, user_id, status, urgency)
 - `emails`: (organization_id, contact_id), (thread_id)
 - `tasks`: (organization_id, user_id, status, due_date)
 
@@ -655,8 +655,8 @@ Every table with `organization_id` gets an RLS policy: users can only read/write
 |---|---|---|---|
 | Active deals | 20 | Unlimited | Unlimited |
 | Contacts | 1,000 | 5,000/seat | Unlimited |
-| Jarvis insights/day | 50 | 50/seat | Unlimited |
-| Jarvis workflows/mo | 20 | 20/seat | Unlimited |
+| Roy insights/day | 50 | 50/seat | Unlimited |
+| Roy workflows/mo | 20 | 20/seat | Unlimited |
 | Auto-prospecting bot | — | — | Yes |
 | CRM integrations | 1 | Unlimited | Unlimited |
 | Email integration | Yes | Yes | Yes |
@@ -680,7 +680,7 @@ Every table with `organization_id` gets an RLS policy: users can only read/write
 
 ### Month 4-6
 - Auto-Prospecting Bot (Elite tier — autonomous outbound agent, porting Isaiah logic)
-- Jarvis voice interface (ElevenLabs hands-free interaction)
+- Roy voice interface (ElevenLabs hands-free interaction)
 - Team analytics dashboard
 - Additional CRM adapters (KVCore, LionDesk, Sierra Interactive, Chime)
 - ATTOM data enrichment
@@ -700,8 +700,8 @@ The MVP is successful when:
 1. An agent can sign up, connect their Gmail and FUB, and see their contacts populated in ROI+
 2. An agent can create a deal (manually or via contract PDF upload) and track it through milestones
 3. All deal milestones sync to Google Calendar with reminders
-4. Jarvis surfaces proactive insights on the Command Center (deal risks, follow-up reminders)
-5. An agent can say "text all my clients who closed last April" and Jarvis builds, previews, and executes the workflow
+4. Roy surfaces proactive insights on the Command Center (deal risks, follow-up reminders)
+5. An agent can say "text all my clients who closed last April" and Roy builds, previews, and executes the workflow
 6. The client portal shows a clean, branded deal progress view to clients
 7. Light/dark mode both work at Stripe/Vercel quality level
 8. All data is isolated per organization via RLS

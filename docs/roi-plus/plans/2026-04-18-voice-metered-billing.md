@@ -160,7 +160,7 @@ create table public.voice_sessions (
   id                          uuid primary key default uuid_generate_v4(),
   user_id                     uuid not null references public.users(id) on delete cascade,
   organization_id             uuid not null references public.organizations(id) on delete cascade,
-  agent_type                  text not null check (agent_type in ('jarvis', 'roleplay')),
+  agent_type                  text not null check (agent_type in ('roy', 'roleplay')),
   elevenlabs_conversation_id  text unique,
   started_at                  timestamptz not null default now(),
   ended_at                    timestamptz,
@@ -815,7 +815,7 @@ import type { GuardResult } from "./types";
 export interface StartSessionArgs {
   userId: string;
   organizationId: string;
-  agentType: "jarvis" | "roleplay";
+  agentType: "roy" | "roleplay";
   metadata?: Record<string, unknown>;
 }
 
@@ -906,8 +906,8 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const agentType = body.agent_type as "jarvis" | "roleplay" | undefined;
-  if (agentType !== "jarvis" && agentType !== "roleplay") {
+  const agentType = body.agent_type as "roy" | "roleplay" | undefined;
+  if (agentType !== "roy" && agentType !== "roleplay") {
     return NextResponse.json({ error: "Invalid agent_type" }, { status: 400 });
   }
 
@@ -1478,24 +1478,24 @@ git commit -m "feat(cron): mark stale active sessions as orphaned hourly"
 
 ---
 
-## Task 11: Integrate Session Start into Jarvis Voice
+## Task 11: Integrate Session Start into Roy Voice
 
 **Files:**
-- Modify: `roi-plus/components/modules/jarvis/jarvis-voice.tsx`
+- Modify: `roi-plus/components/modules/roy/roy-voice.tsx`
 
 - [ ] **Step 1: Read current implementation**
 
-Run: `Read roi-plus/components/modules/jarvis/jarvis-voice.tsx` to locate the `startSession` call site (around line 120 per summary). Note: this file uses `@elevenlabs/react` ConversationProvider pattern.
+Run: `Read roi-plus/components/modules/roy/roy-voice.tsx` to locate the `startSession` call site (around line 120 per summary). Note: this file uses `@elevenlabs/react` ConversationProvider pattern.
 
 - [ ] **Step 2: Add session-start fetch before ElevenLabs connect**
 
-In `jarvis-voice.tsx`, locate the function containing `await startSession({ agentId: AGENT_ID, connectionType: "websocket" })`. Replace with:
+In `roy-voice.tsx`, locate the function containing `await startSession({ agentId: AGENT_ID, connectionType: "websocket" })`. Replace with:
 ```typescript
 // Call our gate first
 const gateRes = await fetch("/api/voice/session/start", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ agent_type: "jarvis" }),
+  body: JSON.stringify({ agent_type: "roy" }),
 });
 
 if (!gateRes.ok) {
@@ -1548,8 +1548,8 @@ Inside the connected-session UI block, before the mic controls, render:
 - [ ] **Step 4: Commit**
 
 ```bash
-git add roi-plus/components/modules/jarvis/jarvis-voice.tsx
-git commit -m "feat(jarvis): gate voice starts through billing guard + show banners"
+git add roi-plus/components/modules/roy/roy-voice.tsx
+git commit -m "feat(roy): gate voice starts through billing guard + show banners"
 ```
 
 ---
@@ -1800,7 +1800,7 @@ Expected: successful build, no type errors.
    insert into billing_accounts (user_id, stripe_customer_id, plan_tier, status, current_period_start, current_period_end)
    values ('<your-user-id>', 'cus_test', 'pro', 'active', now(), now() + interval '30 days');
    ```
-3. Open Jarvis voice module → verify session starts, banner absent
+3. Open Roy voice module → verify session starts, banner absent
 4. Simulate ElevenLabs webhook via curl:
    ```bash
    BODY='{"conversation_id":"test_123","duration_seconds":120,"user_id":"<your-user-id>"}'
