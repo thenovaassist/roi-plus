@@ -23,15 +23,15 @@ from .util import dumps, iso, new_id
 
 SQLITE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS contacts (
-  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, crm_contact_id TEXT, fub_id TEXT, first_name TEXT, last_name TEXT,
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, crm_contact_id TEXT, crm_id TEXT, first_name TEXT, last_name TEXT,
   phone TEXT, email TEXT, owner TEXT, source TEXT, stage TEXT, inquiry_type TEXT,
   language TEXT DEFAULT 'en', temperature TEXT, temp_reasons TEXT,
-  consent_sms INTEGER DEFAULT 1, suppressed INTEGER DEFAULT 0, paused_until TEXT,
+  consent_sms INTEGER DEFAULT 0, suppressed INTEGER DEFAULT 0, paused_until TEXT,
   last_human_activity_at TEXT, last_inbound_at TEXT, last_touch_at TEXT,
   cadence_step INTEGER DEFAULT 0, next_cadence_at TEXT, next_check_at TEXT, unanswered INTEGER DEFAULT 0,
   created_at TEXT, updated_at TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_contacts_fub ON contacts(organization_id, fub_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_contacts_crm ON contacts(organization_id, crm_id);
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT, contact_id TEXT, direction TEXT,
   channel TEXT, author TEXT, body TEXT, at TEXT
@@ -72,6 +72,72 @@ CREATE TABLE IF NOT EXISTS switches (
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT, at TEXT, actor TEXT, action TEXT,
   contact_id TEXT, trace_id TEXT, detail TEXT
+);
+CREATE TABLE IF NOT EXISTS outreach_runs (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, campaign TEXT, started_at TEXT, finished_at TEXT,
+  mode TEXT, counts TEXT, summary TEXT
+);
+CREATE TABLE IF NOT EXISTS crm_map (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, generated_at TEXT, data TEXT, summary TEXT
+);
+CREATE TABLE IF NOT EXISTS crm_profile (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, generated_at TEXT, crm TEXT, data TEXT, summary TEXT
+);
+CREATE TABLE IF NOT EXISTS mls_listings (
+  organization_id TEXT NOT NULL, listing_key TEXT NOT NULL, listing_id TEXT, status TEXT, price REAL,
+  close_price REAL, close_date TEXT, beds REAL, baths REAL, sqft REAL, year_built INTEGER, property_type TEXT,
+  city TEXT, zip TEXT, address TEXT, modified_at TEXT, days_on_market INTEGER, latitude REAL, longitude REAL,
+  original_price REAL, synced_at TEXT,
+  PRIMARY KEY(organization_id, listing_key)
+);
+CREATE TABLE IF NOT EXISTS cma_reports (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, requested_by TEXT, requested_at TEXT, address TEXT,
+  request TEXT, status TEXT, data TEXT, summary TEXT, pdf BLOB, pdf_name TEXT, ready_at TEXT
+);
+CREATE TABLE IF NOT EXISTS agent_calls (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, created_at TEXT, agent TEXT, task_type TEXT,
+  prompt_version TEXT, skill_versions TEXT, experiment_id TEXT, variant_id TEXT, model TEXT, tier TEXT,
+  escalated INTEGER DEFAULT 0, escalation_reason TEXT, input_tokens INTEGER DEFAULT 0, cached_tokens INTEGER DEFAULT 0,
+  output_tokens INTEGER DEFAULT 0, cost_usd REAL DEFAULT 0, latency_ms INTEGER, success INTEGER, status TEXT,
+  qa_score REAL, lead_id TEXT, outcome TEXT, outcome_at TEXT
+);
+CREATE TABLE IF NOT EXISTS consent (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, contact_id TEXT, phone_e164 TEXT,
+  scope TEXT NOT NULL, source TEXT NOT NULL, captured_at TEXT NOT NULL, evidence_url TEXT
+);
+CREATE TABLE IF NOT EXISTS suppression (
+  phone_e164 TEXT PRIMARY KEY, reason TEXT NOT NULL, created_at TEXT, source_org TEXT
+);
+CREATE TABLE IF NOT EXISTS compliance_decisions (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, created_at TEXT, contact_id TEXT, proposal_id TEXT,
+  decision TEXT NOT NULL, reasons TEXT, fix_hint TEXT, draft TEXT
+);
+CREATE TABLE IF NOT EXISTS prompt_versions (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+  protected INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at TEXT, approved_by TEXT, approved_at TEXT
+);
+CREATE TABLE IF NOT EXISTS experiments (
+  id TEXT PRIMARY KEY, organization_id TEXT, created_at TEXT, hypothesis TEXT NOT NULL, change_target TEXT NOT NULL,
+  control_version TEXT, test_version TEXT, traffic_pct INTEGER NOT NULL, min_sample INTEGER NOT NULL,
+  primary_metric TEXT NOT NULL, guardrail_metrics TEXT NOT NULL, autonomy TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'proposed', result TEXT, decided_at TEXT
+);
+CREATE TABLE IF NOT EXISTS census_labels (
+  organization_id TEXT NOT NULL, run_id TEXT NOT NULL, crm_id TEXT NOT NULL, segment TEXT, intent TEXT, timeline TEXT,
+  signals TEXT, consent TEXT, contactable INTEGER, confidence REAL, owner TEXT, notes TEXT, labeled_by TEXT,
+  labeled_at TEXT, PRIMARY KEY(organization_id, run_id, crm_id)
+);
+CREATE TABLE IF NOT EXISTS outreach_list (
+  organization_id TEXT NOT NULL, run_id TEXT NOT NULL, rank INTEGER NOT NULL, crm_id TEXT NOT NULL, score REAL,
+  segment TEXT, reason TEXT, suggested_agent TEXT, created_at TEXT, PRIMARY KEY(organization_id, run_id, crm_id)
+);
+CREATE TABLE IF NOT EXISTS day_plans (
+  organization_id TEXT NOT NULL, plan_date TEXT NOT NULL, plan TEXT, summary TEXT, reduced INTEGER DEFAULT 0,
+  created_at TEXT, PRIMARY KEY(organization_id, plan_date)
+);
+CREATE TABLE IF NOT EXISTS number_health (
+  organization_id TEXT NOT NULL, number TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ok', reason TEXT, until TEXT,
+  updated_at TEXT, PRIMARY KEY(organization_id, number)
 );
 CREATE TABLE IF NOT EXISTS usage (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,

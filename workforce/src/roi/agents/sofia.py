@@ -166,15 +166,30 @@ def compose(ctx, contact, kind: str, question: str | None = None, extra: dict | 
 
 
 def _brain_for(ctx) -> str:
-    """The active version of the conversation brain (prompt_versions) when seeded, else the file."""
-    try:
-        from ..versions import active
-        v = active(ctx, "conversation-brain")
-        if v:
-            return v["body"]
-    except Exception:
-        pass
-    return _brain()
+    """Both brains, active versions (prompt_versions) when seeded, else the files: the conversation brain, then the
+    NEPQ Lead Brain, whose hard rules win over everything."""
+    def one(name, fallback):
+        try:
+            from ..versions import active
+            v = active(ctx, name)
+            if v:
+                return v["body"]
+        except Exception:
+            pass
+        return fallback()
+    lead = one("nepq-lead-brain", _lead_brain)
+    p = ctx.policy
+    for k, v in (("{agent_name}", "the lead's assigned agent"), ("{brokerage}", p.get("consent.broker_name") or p.get("tenant.team_name", "")),
+                 ("{market}", p.get("tenant.market") or "")):
+        lead = lead.replace(k, v)
+    return one("conversation-brain", _brain) + "\n\n" + lead
+
+
+def _lead_brain() -> str:
+    f = config_dir() / "brain" / "nepq-lead-brain.md"
+    if not f.exists():
+        raise FileNotFoundError(f"NEPQ Lead Brain missing at {f}")
+    return f.read_text()
 
 
 def coaching_notes(ctx) -> str:

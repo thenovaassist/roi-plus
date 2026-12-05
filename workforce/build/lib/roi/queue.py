@@ -41,8 +41,8 @@ def lock_subject(ev: dict) -> str | None:
         return ev["contact_id"]
     from .util import loads
     c = (loads(ev.get("payload")) or {}).get("contact") or {}
-    if c.get("fub_id"):
-        return f"fub:{c['fub_id']}"
+    if c.get("crm_id"):
+        return f"fub:{c['crm_id']}"
     digits = "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())[-10:]
     return f"phone:{digits}" if digits else None
 
@@ -57,7 +57,14 @@ def default_ctx_factory(db: DB, clock: Clock) -> Callable[[str], Ctx]:
         except VaultError:
             key = None
         llm = LLM(key, policy.get("model_routing.models", {}))
-        return Ctx(db=db.for_org(org), policy=policy, clock=clock, llm=llm, vault=vault)
+        ctx = Ctx(db=db.for_org(org), policy=policy, clock=clock, llm=llm, vault=vault)
+        try:  # the team's CRM (FUB, BoldTrail, Lofty); without a key the team runs on webhooks/manual events only
+            from .crm import connect
+            ctx.crm = connect(policy, vault)
+        except Exception as e:
+            ctx.crm = None
+            ctx.say("atlas", f"CRM not connected: {e}")
+        return ctx
     return make
 
 
@@ -113,7 +120,24 @@ class Worker:
             for org in self.organizations():
                 ctx = self.ctx_for(org)
                 try:
+                    if ctx.crm:
+                        from .agents import atlas, census
+                        census.tick(ctx)            # map the CRM first (new team), then weekly
+                        atlas.watch_handoffs(ctx)   # claims and calls in the CRM stop Baton's rotation
+                        atlas.poll_replies(ctx)
+                        from . import send_router
+                        send_router.confirm_triggered(ctx)  # FUB automation sends: confirm on the timeline
+                    from .agents import orchestrator
+                    orchestrator.tick(ctx)          # the day plan at ~7 AM, from Census's Outreach List
                     maestro.tick(ctx)
+                    from . import outreach
+                    from .agents import insight
+                    from .mls import sync as mls_sync
+                    mls_sync.tick(ctx)          # Scout's copy of the licensed MLS feed (only when approved + allowed)
+                    outreach.tick(ctx)          # Sofia's outreach campaigns, inside their windows
+                    insight.tick(ctx)           # the morning report, once a day
+                    from .agents import oversight
+                    oversight.tick(ctx)         # Coach 5:00, Monitor 5:15, Ledger 21:00 + weekly (internal, to Chato)
                 except Exception as e:  # one team's bad data never stops the others
                     ctx.say("maestro", f"Timer run failed for {org}: {e}")
             if back:

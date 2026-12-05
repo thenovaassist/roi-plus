@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest:*)",
+      "Bash(roi doctor:*)",
+      "Bash(roi census show:*)",
+      "Bash(roi census routes:*)",
+      "Bash(roi outreach report:*)",
+      "Bash(roi ledger:*)",
+      "Bash(roi monitor:*)",
+      "Bash(roi queue:*)",
+      "Bash(roi trace:*)",
+      "Bash(roi experiments list:*)",
+      "Bash(roi versions list:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./apps/web/.env*)",
+      "Read(./tenants/*/vault.json)",
+      "Read(~/.roi/keys/**)",
+      "Bash(roi vault set:*)"
+    ]
+  }
+}

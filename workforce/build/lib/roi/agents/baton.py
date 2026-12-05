@@ -76,8 +76,8 @@ def start(ctx, contact_id: str, reason: str, trace_id=None) -> str:
     # pause automation while a human owns this
     db.update_contact(contact_id, paused_until=None)
     brief = write_brief(ctx, contact_id, reason)
-    ctx.propose("baton", "fub_note", contact_id, {"subject": p.get("baton.brief_note_tag", "ROI HANDOFF BRIEF"), "body": brief}, trace_id)
-    ctx.propose("baton", "fub_task", contact_id, {"name": f"HOT: call within 5 min ({reason})", "due": iso(start_at)}, trace_id)
+    ctx.propose("baton", "crm_note", contact_id, {"subject": p.get("baton.brief_note_tag", "ROI HANDOFF BRIEF"), "body": brief}, trace_id)
+    ctx.propose("baton", "crm_task", contact_id, {"name": f"HOT: call within 5 min ({reason})", "due": iso(start_at)}, trace_id)
     ctx.say("baton", f"Handoff {hid} opened ({reason}). " + (f"Protected owner: {prot}. " if prot else "No protected owner. ")
             + ("Rotation starting now." if state == "rotating" else f"Outside agent hours; rotation queued to {start_at.astimezone().strftime('%a %H:%M')}."),
             contact_id)
@@ -109,13 +109,33 @@ def _log(ctx, h, entry: dict):
     ctx.db.x("UPDATE handoffs SET rotation_log=? WHERE id=?", (dumps(log), h["id"]))
 
 
+ALERT_LABEL = {"owner": "Your lead", "rotation": "HOT lead offered to you", "broadcast": "HOT lead, first to claim",
+               "escalation": "ESCALATION: no owner yet", "critical_page": "CRITICAL: HOT lead still unowned"}
+
+
+def alert_text(ctx, h, kind: str) -> str:
+    """Short, single-segment where possible: who, why, where to claim. Only the lead's first name leaves ROI."""
+    c = ctx.db.contact(h["contact_id"]) or {}
+    first = (c.get("first_name") or "a lead").split()[0]
+    lang = " (Spanish)" if c.get("language") == "es" else ""
+    link = ""
+    if c.get("crm_id"):
+        if ctx.crm and ctx.crm.person_link(c["crm_id"]):
+            link = " " + ctx.crm.person_link(c["crm_id"])
+        elif (ctx.policy.get("crm.provider") or "fub") == "fub":
+            tmpl = ctx.policy.get("fub_ui.person_url", "{base_url}/2/people/view/{person_id}")
+            link = " " + tmpl.format(base_url=ctx.policy.get("fub_ui.base_url", "https://app.followupboss.com"),
+                                     person_id=c["crm_id"])
+    crm = {"fub": "FUB", "boldtrail": "BoldTrail", "lofty": "Lofty"}.get(ctx.policy.get("crm.provider") or "fub", "the CRM")
+    return f"ROI {ALERT_LABEL.get(kind, kind)}: {first}{lang}, {h['reason']}. Claim it in {crm} and call now.{link}"
+
+
 def _offer(ctx, h, agent_ids: list[str], kind: str, critical=False):
     for a in agent_ids:
         ctx.db.x("INSERT INTO offers(organization_id,agent_id,handoff_id,at,kind) VALUES(?,?,?,?,?)",
                  (ctx.db.tenant, a, h["id"], iso(ctx.now), kind))
         ctx.propose("baton", "agent_alert", h["contact_id"],
-                    {"to": a, "kind": kind, "critical": critical,
-                     "text": f"ROI {kind.upper()}: HOT lead waiting. Reply 1 or claim in FUB to accept. Handoff {h['id']}"}, h["trace_id"])
+                    {"to": a, "kind": kind, "critical": critical, "text": alert_text(ctx, h, kind)}, h["trace_id"])
     ctx.db.x("UPDATE handoffs SET offered=? WHERE id=?", (dumps(agent_ids), h["id"]))
     _log(ctx, h, {"step": kind, "offered": agent_ids})
 
@@ -136,6 +156,8 @@ def tick_one(ctx, hid: str):
         _after_accept(ctx, h)
         return
     t = minutes_between(parse(h["started_at"]), now)
+    if t < 0:  # start time in the future (clock skew between servers): nothing is due yet
+        return
     s = _sched(ctx, bool(h["protected_owner"]))
     excluded = set(loads(h["excluded"]) or [])
     step = h["step"]
@@ -154,7 +176,7 @@ def tick_one(ctx, hid: str):
             if not order:  # fix the order once per rotation so nobody is offered twice
                 order = _rotation_order(ctx, db.contact(h["contact_id"]), excluded | {h["protected_owner"]})
                 db.x("UPDATE handoffs SET plan=? WHERE id=?", (dumps(order), hid))
-            if idx < len(order):
+            if 0 <= idx < len(order):
                 agent = order[idx]
                 db.x("UPDATE handoffs SET step=? WHERE id=?", (name, hid))
                 _offer(ctx, h, [agent], "rotation")
@@ -197,7 +219,7 @@ def accept(ctx, hid: str, agent_id: str) -> bool:
     pause = ctx.policy.get("baton.human_takeover_pause_hours", 72)
     db.update_contact(h["contact_id"], paused_until=iso(ctx.now + timedelta(hours=pause)))
     a = ctx.policy.agent(agent_id) or {}
-    ctx.propose("baton", "fub_assign", h["contact_id"], {"agent": agent_id, "fub_user_id": a.get("fub_user_id")}, h["trace_id"])
+    ctx.propose("baton", "crm_assign", h["contact_id"], {"agent": agent_id, "crm_user_id": a.get("crm_user_id", a.get("fub_user_id"))}, h["trace_id"])
     _log(ctx, h, {"accepted_by": agent_id})
     ctx.say("baton", f"Accepted by {agent_id} at minute {int(minutes_between(parse(h['started_at']), ctx.now))}. "
                      "Sofia and Pulse paused. First call due within 5 min.", h["contact_id"])

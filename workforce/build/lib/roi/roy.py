@@ -34,7 +34,53 @@ QUESTIONS = [
     ("warm_minutes", "Max minutes to answer a WARM lead?", "15"),
     ("daily_conversations", "Team standard: minimum conversations per agent per day?", "5"),
     ("keep_contact_hours", "Keep the default contact hours (Mon-Sat 9-8, Sun 12-8, replies 8-9)? (y/n)", "y"),
+    # The MLS: a licensed feed issued to the brokerage, never an agent's login. The token goes in the Vault later.
+    ("mls_name", "Which MLS does the team belong to? (blank to skip)", ""),
+    ("mls_status", "MLS data feed status? (not_requested / requested / approved)", "not_requested"),
 ]
+
+MLS_FIELDS = [
+    ("provider", "Data vendor that delivers the feed (e.g. bridge, trestle, spark, mls_direct)", ""),
+    ("feed_type", "License type (broker_back_office / idx / vow)", "broker_back_office"),
+    ("base_url", "RESO Web API root URL from the vendor (blank if not issued yet)", ""),
+    ("status", "Status (not_requested / requested / approved)", "requested"),
+    ("approved_uses", "Approved uses, comma separated (buyer_matching, cma, agent_search)", "buyer_matching,cma,agent_search"),
+    ("cache", "Does the license allow ROI to keep a copy for search? (y/n)", "n"),
+]
+MLS_STATUSES = {"not_requested", "requested", "approved"}
+
+
+def mls_settings(values: dict) -> dict:
+    """Clean MLS answers into integrations.mls (no secrets: the token is stored separately in the Vault)."""
+    status = str(values.get("status") or "not_requested").strip().lower()
+    if status not in MLS_STATUSES:
+        raise ValueError(f"MLS status must be one of {sorted(MLS_STATUSES)}")
+    out = {"status": status}
+    for k in ("name", "provider", "feed_type", "base_url"):
+        v = str(values.get(k) or "").strip()
+        if v:
+            out[k] = v
+    if out.get("base_url") and not out["base_url"].startswith("https://"):
+        raise ValueError("The feed URL must start with https://")
+    uses = values.get("approved_uses")
+    if uses:
+        out["approved_uses"] = [u.strip() for u in (uses.split(",") if isinstance(uses, str) else uses) if u.strip()]
+    if "cache" in values:
+        out["cache"] = str(values["cache"]).lower().startswith("y") or values["cache"] is True
+    return out
+
+
+def set_mls(tenant: str, values: dict) -> dict:
+    """Update a team's MLS settings in its policy (Roy's file). Returns the new integrations.mls."""
+    f = tenant_dir(tenant) / "policy.yaml"
+    data = yaml.safe_load(f.read_text()) if f.exists() else {}
+    cur = ((data.get("integrations") or {}).get("mls") or {})
+    cur.update(mls_settings({**cur, **values}))
+    data.setdefault("integrations", {})["mls"] = cur
+    header = f.read_text().split("\n", 1)[0] if f.exists() else "# Written by Roy."
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(header + "\n" + yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+    return cur
 
 
 def interview(answers: dict | None = None, ask=input) -> dict:
@@ -78,6 +124,7 @@ def build(a: dict) -> tuple[str, dict, dict, list[str]]:
         "team_standards": {"daily_conversations_min": int(a["daily_conversations"])},
         "crm": {"provider": a["crm"]},
         "roy": {"status": "draft", "built_at": datetime.now(timezone.utc).isoformat(), "disclaimer": DISCLAIMER},
+        "integrations": {"mls": mls_settings({"name": a.get("mls_name"), "status": a.get("mls_status")})},
     }
     esc_ids = [slug(n).split("-")[0] for n in str(a["escalation"]).split(",") if n.strip()]
     policy["baton"] = {"escalation_contacts": esc_ids}
@@ -99,6 +146,9 @@ def build(a: dict) -> tuple[str, dict, dict, list[str]]:
                     "languages": ["en", "es"] if ag.get("spanish") else ["en"],
                     "lead_on": bool(ag.get("lead_on", True))} for ag in a.get("agents", [])],
     }
+    if policy["integrations"]["mls"]["status"] != "approved":
+        notes.append("No approved MLS feed yet: Scout and Roy's MLS search stay off. Request a licensed RESO Web API "
+                     "feed for the brokerage, then run `roi roy mls`. Never use an agent's MLS login.")
     if not roster["agents"]:
         notes.append("No agents in rotation yet. Add them to roster.yaml before Baton can hand off.")
     return tenant, policy, roster, notes

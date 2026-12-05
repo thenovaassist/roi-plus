@@ -32,7 +32,7 @@ def _repo() -> Path:
 def seed(ctx) -> int:
     """Load the files in the repo as v1, active, when a name has no versions yet."""
     root = _repo()
-    sources = [("brain", "nepq-lead-brain", root / "docs/system/brains/nepq-lead-brain.md"),
+    sources = [("brain", "nepq-lead-brain", Path(config_dir()) / "brain/nepq-lead-brain.md"),
                ("brain", "conversation-brain", Path(config_dir()) / "brain/conversation_brain.md")]
     for f in sorted((root / "docs/system/agents").glob("*.md")) if (root / "docs/system/agents").is_dir() else []:
         sources.append(("agent", f.stem, f))

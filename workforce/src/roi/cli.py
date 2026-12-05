@@ -23,6 +23,7 @@
   roi outreach lists                 the CRM's lists (smart lists), with ids for outreach.campaigns
   roi outreach run --campaign NAME   one Sofia outreach pass now, then its summary
   roi outreach report                what outreach did today: texted, replies, hot handoffs, drafts
+  roi doctor                         preflight for a server: database, keys, config, what's still blocking live
   roi run [--once] [--interval 30]   process one team's events and timers (single process)
   roi work [--workers 4]             always-on worker pool for every team (needs ROI_DATABASE_URL, Postgres)
   roi report                         Insight report from the local database
@@ -97,7 +98,7 @@ def main(argv=None):
     ce.add_argument("--incremental", action="store_true")
     pl = sp.add_parser("plan"); pl.add_argument("--force", action="store_true")
     lg = sp.add_parser("ledger"); lg.add_argument("--weekly", action="store_true")
-    sp.add_parser("monitor"); sp.add_parser("coach")
+    sp.add_parser("monitor"); sp.add_parser("coach"); sp.add_parser("doctor")
     ex = sp.add_parser("experiments"); ex.add_argument("action", choices=["list", "start", "promote", "stop"])
     ex.add_argument("id", nargs="?"); ex.add_argument("--by", default="")
     vs = sp.add_parser("versions"); vs.add_argument("action", choices=["seed", "list", "activate"])
@@ -251,6 +252,23 @@ def main(argv=None):
             open(args.out, "wb").write(bytes(r["pdf"]))
             print(f"Saved: {args.out}")
         return
+
+    if args.cmd == "doctor":
+        from . import doctor
+        try:
+            ctx = _ctx(args.tenant)
+        except Exception as e:   # the database itself is the first thing to get right on a new server
+            print(f"[FAIL] database: can't connect ({type(e).__name__}). Check ROI_DATABASE_URL: host, port, password, "
+                  f"and that the server allows this machine.")
+            sys.exit(1)
+        try:
+            from .crm import connect
+            ctx.crm = connect(ctx.policy, ctx.vault)
+        except Exception:
+            ctx.crm = None
+        rows = doctor.check(ctx)
+        print(doctor.render(rows))
+        sys.exit(1 if any(r[0] == "FAIL" for r in rows) else 0)
 
     if args.cmd in ("plan", "ledger", "monitor", "coach", "experiments", "versions"):
         from .agents import oversight, orchestrator

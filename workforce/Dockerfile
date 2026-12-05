@@ -11,6 +11,9 @@ RUN pip install --no-cache-dir ./workforce
 
 COPY config config
 COPY tenants tenants
+# Agent prompts and skills: `roi versions seed` loads them into prompt_versions
+COPY skills skills
+COPY docs/system docs/system
 
 # Run as a non-root user.
 RUN useradd --create-home roi && chown -R roi /app

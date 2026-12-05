@@ -20,12 +20,15 @@ from .config import tenant_dir
 
 # Which agent may read which secret (least access).
 ACCESS = {
-    "atlas": {"FUB_API_KEY", "FUB_SYSTEM", "FUB_SYSTEM_KEY"},
-    "courier": {"FUB_API_KEY", "FUB_SYSTEM", "FUB_SYSTEM_KEY", "TWILIO_SID", "TWILIO_TOKEN"},
+    "atlas": {"FUB_API_KEY", "FUB_SYSTEM", "FUB_SYSTEM_KEY", "LOFTY_ACCESS_TOKEN"},
+    "courier": {"FUB_API_KEY", "FUB_SYSTEM", "FUB_SYSTEM_KEY", "TWILIO_SID", "TWILIO_TOKEN", "SENDGRID_API_KEY",
+                "LOFTY_ACCESS_TOKEN"},
     "nova": {"ANTHROPIC_API_KEY"},
     "sofia": {"ANTHROPIC_API_KEY"},
     "baton": {"ANTHROPIC_API_KEY"},
     "booker": {"GOOGLE_CALENDAR_TOKEN"},
+    "scout": {"MLS_FEED_TOKEN"},      # the brokerage's licensed MLS feed (read-only)
+    "census": {"MLS_FEED_TOKEN"},     # one test read when researching the team's setup
     "cli": {"FUB_API_KEY", "FUB_SYSTEM", "FUB_SYSTEM_KEY", "ANTHROPIC_API_KEY"},  # for `roi fub whoami` etc.
 }
 

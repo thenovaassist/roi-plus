@@ -82,7 +82,7 @@ class Meter:
         return last == day
 
     def record(self, agent, tier, model, usage: dict, urgent: bool, status: str) -> float:
-        prices = self.ctx.policy.get("model_routing.prices_usd_per_mtok", {}) or {}
+        prices = self.ctx.policy.get("routing.pricing") or self.ctx.policy.get("model_routing.prices_usd_per_mtok", {}) or {}
         cost = price_call(prices, model, usage) if model and status == "ok" else 0.0
         self.ctx.db.x(
             "INSERT INTO usage(organization_id,at,day,agent,tier,model,input_tokens,output_tokens,cache_read_tokens,"
@@ -110,8 +110,10 @@ class LLM:
                  agent: str = "unknown", urgent: bool = False) -> str | None:
         if not self.available:
             return None
-        if self.meter and not self.meter.allow(agent, tier, urgent):
-            return None
+        if self.meter:  # every call goes through call_model(): tiers, escalation, guardrails, agent_calls log
+            from .routing import LEGACY_TIER, call_model
+            return call_model(self.meter.ctx, agent, system, user, task_type=agent,
+                              tier=LEGACY_TIER.get(tier, tier), max_tokens=max_tokens, urgent=urgent)
         model = self.models.get(tier) or self.models["mid"]
         body = {
             "model": model,

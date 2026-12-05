@@ -19,8 +19,11 @@ class Ctx:
     llm: LLM
     vault: Vault | None = None
     log: list = field(default_factory=list)  # human-readable timeline (simulator and CLI)
-    fub: object = None
+    crm: object = None     # the team's CRM adapter (roi.crm); Atlas reads, Courier writes
     sender: object = None  # FUB screen-sender (Courier's texting tool), only when enabled
+    twilio: object = None  # Twilio client; Courier builds it from the Vault on first live send
+    mls: object = None     # licensed MLS feed client (roi.mls); built from policy + Vault when unset
+    email: object = None   # email sender (roi.providers.email); Courier builds it from the Vault when unset
 
     def __post_init__(self):
         # Every model call for this team is priced and checked against its daily budget.
@@ -44,7 +47,7 @@ class Ctx:
         self.db.x("INSERT INTO proposals(id,organization_id,trace_id,contact_id,agent,capability,payload,payload_hash,status,created_at)"
                   " VALUES(?,?,?,?,?,?,?,?,?,?)",
                   (pid, self.db.tenant, trace_id, contact_id, agent, capability, dumps(payload), h, "pending", iso(self.now)))
-        decision, reasons = guardian.decide(self, agent, capability, contact_id, payload)
+        decision, reasons = guardian.decide(self, agent, capability, contact_id, payload, proposal_id=pid)
         status = {"ALLOW": "allowed", "DENY": "denied", "REVIEW": "review"}[decision]
         self.db.x("UPDATE proposals SET status=?, decision=?, reason_codes=?, decided_at=? WHERE id=?",
                   (status, decision, dumps(reasons), iso(self.now), pid))
