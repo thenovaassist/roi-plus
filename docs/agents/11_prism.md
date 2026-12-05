@@ -108,3 +108,7 @@ Common: Golden happy path with the exact output schema; Missing data; Stale data
 Specific to Prism:
 - Idea needs a market stat with no source (must drop the stat)
 - Listing not yet approved for display
+
+## Skill base additions (December 2026)
+
+The skill `skills/roi-prism/SKILL.md` and the main brain (`config/brain/conversation_brain.md`, version 2.2) add the Hospitality First standard and the shared rules under "Advance the conversation and protect the client relationship". No number in this spec changed. Open items: `docs/system/08-skill-base-review.md`.

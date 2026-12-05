@@ -110,3 +110,7 @@ Specific to Scout:
 - Listing went pending between search and send
 - Client criteria include 'safe neighborhood' (no crime ranking; ask what matters instead)
 - Only 2 homes meet hard filters
+
+## Skill base additions (December 2026)
+
+The skill `skills/roi-scout/SKILL.md` and the main brain (`config/brain/conversation_brain.md`, version 2.2) add the Hospitality First standard and the shared rules under "Advance the conversation and protect the client relationship". No number in this spec changed. Open items: `docs/system/08-skill-base-review.md`.

@@ -13,6 +13,19 @@ Every result returns `status: ready | needs_review | blocked | insufficient_data
 
 All outside effects follow: proposal -> Guardian decision -> approval when required -> outbox -> Courier -> provider receipt and reconciliation -> audit. A model may propose an action but cannot execute it. All numbers come from `config/policy.defaults.yaml`.
 
+## Service standard for every agent
+
+Hospitality First and Connect, Convert, Close are defined once in `config/brain/conversation_brain.md` ("The ROI standard"). Every agent follows them: answer first, help people who are waiting, no client starts over at a handoff, promises carry an owner and a time. A write, send or booking is `pending` until the provider receipt confirms it; never report it as complete before that.
+
+## Runtime contract (ROI Skill Base)
+
+- Pick the primary skill from the current intent; use supporting skills for the follow-up.
+- Before contacting anyone, check current CRM context, ownership, suppression and channel eligibility.
+- Deduplicate across queues by contact, channel and intent.
+- Keep only the personal information the job needs.
+- Status words: `draft`, `assigned`, `pending`, `confirmed`, `blocked`. Return the responsible person, next action, due time and source when known.
+- The five shared rules in the main brain ("Advance the conversation and protect the client relationship") apply to every skill that names them.
+
 ## Safety rules for every agent
 
 - Opt-out, suppression, human takeover and kill switch beat everything. Check them first.
@@ -52,3 +65,5 @@ All outside effects follow: proposal -> Guardian decision -> approval when requi
 | 17 | Insight | Analytics, Accountability and Pace Setter | Analytics and Accountability |
 | HQ1 | Roy | The Architect (new-team setup) | ROI HQ |
 | HQ2 | Vault | Credential Custodian | ROI HQ |
+
+Built since this chart: Census, Orchestrator, Outreach, and the oversight agents Ledger, Monitor and Coach. Planned, with skills written: Ranger, Dialer, Anchor, Quill, Compass, Critic, Apex, Forge, Beacon, Signal, Tempo, Spend.

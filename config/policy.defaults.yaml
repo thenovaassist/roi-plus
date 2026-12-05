@@ -525,3 +525,19 @@ outreach:
   # - {name: Past buyers, crm_list_id: "72", kind: reactivation, window: ["14:00", "17:00"], daily_budget: 40}
   #   kind: seller | buyer | reactivation | auto (auto reads each lead's CRM tags and stage)
   #   Leads an agent owns get the agent check-in text instead, only when the agent has gone quiet.
+
+# ---------------------------------------------------------------------------
+# Pilot proposals from the ROI Skill Base (Dec 2026). NOT ACTIVE: no code reads this block.
+# Each is a starting point waiting for a written approval; the existing numbers above stay in effect until then.
+# ---------------------------------------------------------------------------
+pilot_proposals:
+  outreach_cadence:                 # existing: sofia.new_lead_cadence_days + frequency_caps
+    warm: {touches: 3, days: 10}
+    cold: {touches: 2, days: 14}
+  post_close_checkin_days: [7, 30]  # existing: pulse.cadence_days_by_timeline.past_client (90)
+  annual_homeownership_checkin: true
+  escrow_updates_per_week: 2
+  coaching_baseline:                # existing: team_standards.daily_conversations_min in the team's policy
+    conversations_per_day: 3
+    appointments_per_week: 4
+  reel_seconds: [20, 45]
