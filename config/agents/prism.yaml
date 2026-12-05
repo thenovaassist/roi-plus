@@ -2,7 +2,7 @@
 # content calendar, not lead data. Stays on Claude until provider + model are set and the key is in the Vault.
 agent: prism
 model_default: T2
-provider: null                   # set to `meta` to run on Muse; set routing.providers.meta.default_model first
+provider: meta                   # multi-LLM test branch. Falls back to Claude until routing.providers.meta.default_model + key are set
 budgets:
   daily_usd: 2.00
 active_prompt_version: prism@v1

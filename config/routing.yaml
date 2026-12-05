@@ -33,7 +33,11 @@ providers:
     base_url: https://api.meta.ai/v1
     vault_key: META_MODEL_API_KEY
     default_model: null            # e.g. the current Muse Spark model id from developer.meta.com
-task_routes: {}                    # e.g. {trend_research: {provider: xai}, social_caption: {provider: meta}}
+task_routes:                       # multi-LLM test branch: these kinds of work leave Claude
+  trend_research: {provider: xai}
+  ad_angles: {provider: xai}
+  social_caption: {provider: meta}
+  content_plan: {provider: meta}
 
 # Agents that see lead or CRM data stay on the default provider unless the other provider is listed here.
 # Adding one means client data goes to that company: get the broker's sign-off and check its data terms first.
