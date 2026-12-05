@@ -128,6 +128,8 @@ class Worker:
                     maestro.tick(ctx)
                     from . import outreach
                     from .agents import insight
+                    from .mls import sync as mls_sync
+                    mls_sync.tick(ctx)          # Scout's copy of the licensed MLS feed (only when approved + allowed)
                     outreach.tick(ctx)          # Sofia's outreach campaigns, inside their windows
                     insight.tick(ctx)           # the morning report, once a day
                 except Exception as e:  # one team's bad data never stops the others

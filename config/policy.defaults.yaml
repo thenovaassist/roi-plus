@@ -182,6 +182,8 @@ scout:
   price_over_max_allowed_pct: 0
   sqft_soft_band_pct: 10
   status_recheck_before_send_minutes: 60
+  feed_limit: 500                      # active listings Scout scans per match run
+  comps_days: 180                      # closed sales this recent count as CMA comps
   max_packages_per_contact_hours: 48   # unless contact asks
   forbidden_ranking_signals: [demographics, crime_stats, school_ratings_unrequested, religion, national_origin_proxies]
 
@@ -402,8 +404,17 @@ integrations:
     provider: null                 # e.g. bridge | trestle | spark | mls_direct
     feed_type: null                # idx | vow | broker_back_office
     status: not_requested          # not_requested | requested | approved
-    approved_uses: []              # e.g. [buyer_matching, cma]. Scout uses the feed only for these
+    approved_uses: []              # e.g. [buyer_matching, cma, agent_search]. Scout and Jarvis use it only for these
     vault_key: MLS_FEED_TOKEN
+    base_url: null                 # the feed's RESO Web API root, e.g. https://api.<vendor>.com/reso/odata
+    resource: Property
+    cache: false                   # true only if the license allows a local copy; Jarvis and Scout read the copy
+    sync_minutes: 15
+    first_sync_days: 365           # first pull: listings changed in the last year (sold comps for CMAs)
+    sync_statuses: [Active, Pending, Closed]
+    page_size: 200
+    max_pages_per_run: 10
+    search_limit: 10               # results per search for Scout and Jarvis
 
 # ---------------------------------------------------------------------------
 # Sofia outreach (the old isaiah-agent prospecting loop, on the Workforce)

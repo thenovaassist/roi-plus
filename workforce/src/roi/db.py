@@ -83,6 +83,12 @@ CREATE TABLE IF NOT EXISTS crm_map (
 CREATE TABLE IF NOT EXISTS crm_profile (
   id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, generated_at TEXT, crm TEXT, data TEXT, summary TEXT
 );
+CREATE TABLE IF NOT EXISTS mls_listings (
+  organization_id TEXT NOT NULL, listing_key TEXT NOT NULL, listing_id TEXT, status TEXT, price REAL,
+  close_price REAL, close_date TEXT, beds REAL, baths REAL, sqft REAL, year_built INTEGER, property_type TEXT,
+  city TEXT, zip TEXT, address TEXT, modified_at TEXT, days_on_market INTEGER, synced_at TEXT,
+  PRIMARY KEY(organization_id, listing_key)
+);
 CREATE TABLE IF NOT EXISTS usage (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,
   agent TEXT, tier TEXT, model TEXT, input_tokens INTEGER DEFAULT 0, output_tokens INTEGER DEFAULT 0,

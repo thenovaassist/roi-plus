@@ -121,12 +121,28 @@ def test_route_is_safe_before_any_research(s):
     assert cr.route(s.ctx, "listings")["via"] == "agent"
 
 
-def test_mls_feed_only_when_approved_and_token_in_vault(s):
+class OkMLS:
+    def __init__(self, ok=True):
+        self.ok = ok
+
+    def probe(self):
+        return {"ok": self.ok, "detail": "read ok" if self.ok else "MLS feed GET Property -> 401"}
+
+
+def test_mls_feed_only_when_approved_with_token_url_and_a_good_read(s):
     _team(s)
     mls = s.ctx.policy.data["integrations"]["mls"]
-    mls.update(provider="bridge", feed_type="idx", status="approved", approved_uses=["buyer_matching"])
+    mls.update(provider="bridge", feed_type="broker_back_office", status="approved", approved_uses=["buyer_matching"])
     assert cr.research(s.ctx)["routes"]["listings"]["via"] == "none", "approved but no token"
     s.ctx.vault = StubVault(["MLS_FEED_TOKEN"])
+    s.clock.advance(minutes=1)
+    r = cr.research(s.ctx)["routes"]["listings"]
+    assert r["via"] == "none" and "base_url" in r["why"]
+    mls["base_url"] = "https://api.example-vendor.com/reso/odata"
+    s.ctx.mls = OkMLS(ok=False)
+    s.clock.advance(minutes=1)
+    assert "test read failed" in cr.research(s.ctx)["routes"]["listings"]["why"]
+    s.ctx.mls = OkMLS()
     s.clock.advance(minutes=1)
     assert cr.research(s.ctx)["routes"]["listings"]["via"] == "mls_feed"
 

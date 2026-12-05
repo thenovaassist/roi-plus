@@ -134,31 +134,46 @@ def build_routes(ctx, know: dict, found: dict, role: str | None) -> dict:
 
     mls = p.get("integrations.mls") or {}
     has_token = bool(ctx.vault and mls.get("vault_key") in (ctx.vault.names() or []))
-    if mls.get("status") == "approved" and has_token:
-        put("listings", "mls_feed", f"Approved {mls.get('feed_type') or 'MLS'} feed via {mls.get('provider')}, "
-            f"for: {', '.join(mls.get('approved_uses') or []) or 'uses not listed'}")
+    if mls.get("status") == "approved" and has_token and mls.get("base_url"):
+        probe = mls_probe(ctx)
+        if probe.get("ok"):
+            put("listings", "mls_feed", f"Approved {mls.get('feed_type') or 'MLS'} feed via {mls.get('provider')}, "
+                f"for: {', '.join(mls.get('approved_uses') or []) or 'uses not listed'}")
+        else:
+            put("listings", "none", f"Feed approved but a test read failed: {probe.get('detail')}")
     elif mls.get("status") == "approved":
-        put("listings", "none", f"Feed approved but no token in the Vault under {mls.get('vault_key')}")
+        missing = [x for x, ok in (("a token in the Vault under " + str(mls.get("vault_key")), has_token),
+                                   ("base_url", bool(mls.get("base_url")))) if not ok]
+        put("listings", "none", "Feed approved but missing " + " and ".join(missing))
     else:
         put("listings", "none", f"No approved MLS feed (status: {mls.get('status', 'not_requested')}); Scout stays off")
     return r
+
+
+def mls_probe(ctx) -> dict:
+    """One read of the licensed MLS feed (never a write, never a member login)."""
+    from ..mls import connect
+    client = getattr(ctx, "mls", None) or connect(ctx.policy, ctx.vault, "census")
+    return client.probe() if client else {"ok": False, "detail": "feed not configured"}
 
 
 def research(ctx) -> dict:
     """Probe the team's CRM and write its profile. Reads only."""
     provider = getattr(ctx.crm, "provider", None) or ctx.policy.get("crm.provider") or "fub"
     know = knowledge(provider)
-    if not ctx.crm:
-        prof = {"generated_at": iso(ctx.now), "crm": provider, "researched": know.get("status"), "role": None,
-                "capabilities": {}, "routes": dict(SAFE), "gaps": ["No CRM key in the Vault yet"]}
-    else:
-        found = probe_all(ctx, know)
-        role = _role(ctx)
-        routes = build_routes(ctx, know, found, role)
-        prof = {"generated_at": iso(ctx.now), "crm": provider, "researched": know.get("status"), "role": role,
-                "rate_limits": know.get("rate_limits") or {}, "capabilities": found,
-                "notes": {k: (v or {}).get("note") for k, v in (know.get("capabilities") or {}).items() if (v or {}).get("note")},
-                "routes": routes, "gaps": gaps(know, found, role, routes)}
+    found = probe_all(ctx, know) if ctx.crm else {}
+    role = _role(ctx) if ctx.crm else None
+    routes = build_routes(ctx, know, found, role)
+    g = gaps(know, found, role, routes)
+    if not ctx.crm:  # no CRM key yet: every CRM job goes to a person; listings and texting still get their routes
+        for need in ("find_people", "segments", "log_text", "add_note", "create_task", "assign", "book_appointment"):
+            routes[need] = dict(SAFE[need], why="No CRM key in the Vault yet")
+        routes["new_lead_signal"] = {"via": "agent", "fallback": None, "why": "No CRM key in the Vault yet"}
+        g.insert(0, "No CRM key in the Vault yet")
+    prof = {"generated_at": iso(ctx.now), "crm": provider, "researched": know.get("status"), "role": role,
+            "rate_limits": know.get("rate_limits") or {}, "capabilities": found,
+            "notes": {k: (v or {}).get("note") for k, v in (know.get("capabilities") or {}).items() if (v or {}).get("note")},
+            "routes": routes, "gaps": g}
     prof["summary"] = summarize(prof)
     pid = new_id("crmp")
     ctx.db.x("INSERT INTO crm_profile(id,organization_id,generated_at,crm,data,summary) VALUES(?,?,?,?,?,?)",

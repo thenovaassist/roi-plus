@@ -89,6 +89,10 @@ TRAINING:
 - SUGGEST_PRACTICE: Get a personalized practice recommendation based on weakest skills.
 - GET_TRAINING_STATS: Get training stats (total sessions, average stars, trend).
 
+MLS (read-only, from the brokerage's licensed feed):
+- SEARCH_MLS: Search MLS listings. Optional: city, zip, min_price, max_price, min_beds, min_baths, property_type, status (active/pending/closed, default active), limit (max 10). Turn spoken prices into numbers ("under 300" = max_price 300000).
+- GET_COMPS: Sold comps for a CMA. Required: zip. Optional: min_beds, min_price, max_price, limit.
+
 LISTINGS:
 - CREATE_LISTING_CONTENT: Generate listing content. Required: property_address or deal_search. Creates a task to generate in the Listing Studio.
 - GET_LISTING_CONTENT: Get existing listing content. Required: property_address. Reads back the MLS description.

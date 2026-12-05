@@ -14,9 +14,11 @@ workforce/       Python engine (was ROI AI Workforce v0.2): Maestro, Guardian, C
   src/roi/agents/census_research.py  Census's CRM researcher: probes what the team's key can do, writes each agent's route.
                             Agents ask route(ctx, need) (book_appointment, check_availability, send_text, listings...)
                             instead of assuming what a CRM can do
+  src/roi/mls/    the brokerage's licensed MLS feed: read-only RESO Web API client + Scout's sync into workforce.mls_listings.
+                  Scout and Jarvis (apps/web/lib/jarvis/handlers/mls-handlers.ts) read the copy, never the MLS directly
   src/roi/outreach.py  Sofia outreach campaigns (the old isaiah-agent loop) + run and daily summaries
   tests/         golden + failure fixtures; run on SQLite by default, on Postgres with ROI_TEST_DSN
-supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS
+supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS, 00012 = crm_profile, 00013 = mls_listings
 config/          policy.defaults.yaml (every number), roster.example.yaml
 config/crm/      what ROI knows about each CRM's API (fub.yaml researched; boldtrail/lofty not yet)
 tenants/<slug>/  per-team policy + roster written by Roy (never secrets)
@@ -53,6 +55,7 @@ ROI_DATABASE_URL=postgresql://... roi work --workers 4
 # Local stack (Postgres + workers)
 docker compose up --build
 # Census first: map the CRM, then approve what Sofia may work
+roi roy mls                              # licensed MLS feed settings; token goes to the Vault (hidden)
 roi census research                      # what the CRM key can do + every agent's route
 roi census run
 roi census approve --campaign "Sellers - 2024 CMAs" --by "Isaiah Aranda"

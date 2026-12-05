@@ -3,6 +3,7 @@
   roi simulate [scenario ...]        watch leads move through the pipeline (no real effects)
   roi roy start [--answers f.yaml]   Roy interviews a new team and writes its settings
   roi roy approve --by NAME          approve Roy's draft settings
+  roi roy mls                        set up the brokerage's licensed MLS feed (token goes to the Vault, hidden)
   roi vault set NAME | list | revoke NAME | log
   roi crm whoami                     test the team's CRM key (read-only). `roi fub ...` still works
   roi crm pull --limit 25            read recent CRM people into ROI (shadow, no writes)
@@ -76,7 +77,7 @@ def main(argv=None):
 
     s = sp.add_parser("simulate"); s.add_argument("scenarios", nargs="*"); s.add_argument("--llm", action="store_true")
     s.add_argument("--no-report", action="store_true")
-    r = sp.add_parser("roy"); r.add_argument("action", choices=["start", "approve", "status"])
+    r = sp.add_parser("roy"); r.add_argument("action", choices=["start", "approve", "status", "mls"])
     r.add_argument("--answers"); r.add_argument("--by", default="")
     v = sp.add_parser("vault"); v.add_argument("action", choices=["set", "list", "revoke", "log"]); v.add_argument("name", nargs="?")
     for name in ("crm", "fub"):
@@ -157,6 +158,23 @@ def main(argv=None):
             print(f"Roy: {roy.DISCLAIMER}")
             print(f"\nNext:\n  roi --tenant {tenant} roy approve --by \"Your Name\"\n  roi --tenant {tenant} vault set FUB_API_KEY"
                   f"\n  roi --tenant {tenant} fub whoami\n  roi --tenant {tenant} simulate")
+        elif args.action == "mls":
+            print("Roy: the MLS feed. ROI uses a licensed data feed the MLS issues to the brokerage, never an agent's login.\n")
+            vals = {}
+            for key, q, default in roy.MLS_FIELDS:
+                vals[key] = input(f"{q} [{default}] ").strip() or default
+            try:
+                mls = roy.set_mls(args.tenant, vals)
+            except ValueError as e:
+                sys.exit(f"Roy: {e}")
+            print(f"Roy: MLS settings saved (status {mls['status']}).")
+            if mls["status"] == "approved":
+                key = mls.get("vault_key") or "MLS_FEED_TOKEN"
+                tok = getpass.getpass(f"Paste the feed token to store it encrypted as {key} (hidden, blank to skip): ")
+                if tok.strip():
+                    Vault(args.tenant).set(key, tok.strip())
+                    print(f"Roy: token stored in the Vault as {key}.")
+                print(f"Next: roi --tenant {args.tenant} census research   (tests the feed with one read and turns Scout on)")
         elif args.action == "approve":
             if not args.by:
                 sys.exit("Use --by \"Your Name\" so the approval is on record.")

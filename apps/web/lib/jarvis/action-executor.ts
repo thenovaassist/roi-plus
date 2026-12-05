@@ -47,3 +47,6 @@ registerListingHandlers();
 
 import { registerContractHandlers } from "@/lib/jarvis/handlers/contract-handlers";
 registerContractHandlers();
+
+import { registerMlsHandlers } from "@/lib/jarvis/handlers/mls-handlers";
+registerMlsHandlers();
