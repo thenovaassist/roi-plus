@@ -24,6 +24,10 @@ Yes. Invest in skills, but as one layer of five, not the whole system.
 - If it touches the outside world → it's an MCP tool, and a skill can *call* it.
 - Every skill has: when to use it, its steps, its output format, and its hard rules.
 
+## Skill base (December 2026)
+
+The 35-item ROI Skill Base is merged: 33 new skills, plus amendments to roi-scout (listing match), roi-pulse (sphere and past clients), roi-baton (handoff note) and roi-insight (morning report). Shared rules live in `config/brain/conversation_brain.md`. Open conflicts and missing inputs: `docs/system/08-skill-base-review.md`.
+
 ## Skills roadmap
 | Now (pilot) | Next | Later |
 |---|---|---|

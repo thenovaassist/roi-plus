@@ -128,3 +128,7 @@ Specific to Baton:
 - Protected owner on vacation (roster unavailable flag)
 - Two agents press 1 at the same second
 - Agent accepts and never calls
+
+## Skill base additions (December 2026)
+
+The skill `skills/roi-baton/SKILL.md` and the main brain (`config/brain/conversation_brain.md`, version 2.2) add the Hospitality First standard and the shared rules under "Advance the conversation and protect the client relationship". No number in this spec changed. Open items: `docs/system/08-skill-base-review.md`.

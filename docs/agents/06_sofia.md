@@ -126,3 +126,7 @@ Specific to Sofia:
 - Client writes in Spanish
 - Agent texted the client 2 hours ago (no client draft)
 - Client says 'stop' in a full sentence
+
+## Skill base additions (December 2026)
+
+The skill `skills/roi-sofia/SKILL.md` and the main brain (`config/brain/conversation_brain.md`, version 2.2) add the Hospitality First standard and the shared rules under "Advance the conversation and protect the client relationship". No number in this spec changed. Open items: `docs/system/08-skill-base-review.md`.
