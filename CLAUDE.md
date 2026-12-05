@@ -20,17 +20,22 @@ workforce/       Python engine (was ROI AI Workforce v0.2): Maestro, Guardian, C
                   Roy files it via workforce.request_cma(); email to the agent / named clients goes through Guardian
   src/roi/outreach.py  Sofia outreach campaigns (the old isaiah-agent loop) + run and daily summaries
   tests/         golden + failure fixtures; run on SQLite by default, on Postgres with ROI_TEST_DSN
-supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS, 00012 = crm_profile, 00013 = mls_listings, 00014 = cma_reports + request_cma/send_cma, 00015 = Jarvis renamed to Roy (roy_insights, roy_style)
+supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS, 00012 = crm_profile, 00013 = mls_listings, 00014 = cma_reports + request_cma/send_cma, 00015 = Jarvis renamed to Roy (roy_insights, roy_style), 00016 = system spec tables
 config/          policy.defaults.yaml (every number), roster.example.yaml
 config/crm/      what ROI knows about each CRM's API (fub.yaml researched; boldtrail/lofty not yet)
 tenants/<slug>/  per-team policy + roster written by Roy (never secrets)
 skills/          one SKILL.md per agent + roi-shared-contract
 docs/            workforce docs, agent specs (docs/agents), app specs (docs/roi-plus)
+docs/system/     the workforce system spec: routing, cost, CRM sending, compliance, oversight, brains, agent prompts
+config/routing.yaml + config/agents/  model tiers, prices, escalation, guardrails; per-agent model config
 legacy/          isaiah-agent: the FUB jobs that move under Maestro in phase 2. Reference only; do not extend.
 ```
 
 ## Ground rules (all code)
 
+- **Every model call goes through `call_model()`** (workforce/src/roi/routing.py): tiers and escalation from config/routing.yaml, guardrails, one `agent_calls` row per call. No direct SDK calls, no hardcoded model strings.
+- **Every lead text passes the compliance gate and the CRM send router.** Logging never depends on send success. A route change is a config decision, never automatic.
+- **Prompts, skills and brains are versioned** (prompt_versions). Coach never edits brains, the compliance gate, opt-out handling, quiet hours, consent or budget caps, and never activates anything without a person's approval.
 - **Maestro assigns, Guardian authorizes, Courier executes.** No module, in Python or TypeScript, calls an outside provider (FUB, Twilio, Meta, Google, TikTok, SMS, email) directly. Everything outside goes proposal -> Guardian -> outbox -> Courier.
 - **CRM-agnostic.** Agents read and write the CRM only through `ctx.crm` (roi/crm/base.py contract), with `crm_id` on contacts and `crm_user_id` in rosters. No FUB field names outside roi/crm/fub.py.
 - **Consent is never assumed.** Automated proactive texts need recorded consent (explicit flag, CRM consent tag, or a broker-confirmed source). Without it Sofia drafts for an agent.
@@ -61,6 +66,12 @@ roi roy mls                              # licensed MLS feed settings; token goe
 roi census research                      # what the CRM key can do + every agent's route
 roi census run
 roi census approve --campaign "Sellers - 2024 CMAs" --by "Isaiah Aranda"
+# The day: labels, plan, oversight
+roi census labels                        # label every contact, rebuild the ROI Outreach List
+roi plan                                 # today's plan from the Outreach List, within caps
+roi ledger [--weekly] · roi monitor · roi coach
+roi experiments list|start|promote|stop ID --by NAME
+roi versions seed|list|activate ID --by NAME
 # Sofia outreach
 roi outreach lists                       # CRM list ids for outreach.campaigns
 roi outreach run --campaign Sellers      # one pass + summary

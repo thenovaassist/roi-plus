@@ -259,18 +259,16 @@ def test_inquiry_window_consent_mode_needs_the_setting(s):
 def test_sofia_drafts_with_the_nepq_brain(s):
     seen = {}
 
-    class CaptureLLM:
-        available = True
-        meter = None
+    from roi.llm import LLM
 
-        def complete(self, tier, system, user, max_tokens=600, agent="", urgent=False):
-            seen["system"] = system
-            return "Got it. What would make spring the right time for you?"
+    def capture(key, body):   # every Sofia draft now goes through call_model(); capture the system prompt it sends
+        if "You are Sofia" in body["system"][0]["text"]:
+            seen["system"] = body["system"][0]["text"]
+        return {"model": body["model"], "usage": {}, "content": [{"type": "text",
+                "text": "Got it. What would make spring the right time for you?"}]}
 
-        def json(self, *a, **k):
-            return None
-
-    s.ctx.llm = CaptureLLM()
+    s.ctx.llm = LLM("k", s.ctx.policy.get("model_routing.models"), transport=capture)
+    s.ctx.__post_init__()
     cid = s.lead(first_name="Kim", phone="9155550133", source="Website", inquiry_type="general")
     s.wait(minutes=5)
     s.reply(cid, "Probably in the spring")
