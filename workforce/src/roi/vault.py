@@ -27,6 +27,7 @@ ACCESS = {
     "sofia": {"ANTHROPIC_API_KEY"},
     "baton": {"ANTHROPIC_API_KEY"},
     "booker": {"GOOGLE_CALENDAR_TOKEN"},
+    "router": {"XAI_API_KEY", "META_MODEL_API_KEY"},   # other AI providers, per config/routing.yaml
     "scout": {"MLS_FEED_TOKEN"},      # the brokerage's licensed MLS feed (read-only)
     "census": {"MLS_FEED_TOKEN"},     # one test read when researching the team's setup
     "cli": {"FUB_API_KEY", "FUB_SYSTEM", "FUB_SYSTEM_KEY", "ANTHROPIC_API_KEY"},  # for `roi fub whoami` etc.

@@ -111,3 +111,54 @@ def test_legacy_complete_goes_through_call_model(s):
     s.ctx.llm.complete("mid", "s", "u", agent="nova")
     assert models(api) == ["claude-sonnet-5-5"]
     assert s.ctx.db.one("SELECT agent FROM agent_calls")["agent"] == "nova"
+
+
+def _other(s, name="meta", model="muse-test"):
+    s.ctx.policy.data["routing"]["providers"][name]["default_model"] = model
+    seen = []
+
+    def fake(body):
+        seen.append(body)
+        return {"model": body["model"], "content": [{"type": "text", "text": "caption"}],
+                "usage": {"input_tokens": 100, "output_tokens": 50}}
+    s.ctx.provider_transports = {name: fake}
+    return seen
+
+
+def test_an_agent_can_run_on_another_provider_from_config(s):
+    api = setup(s)
+    seen = _other(s)
+    s.ctx.policy.data["agents"]["prism"]["provider"] = "meta"
+    assert call_model(s.ctx, "prism", "sys", "plan the week") == "caption"
+    assert seen[0]["model"] == "muse-test" and seen[0]["messages"][0]["role"] == "system" and api.bodies == []
+    row = s.ctx.db.one("SELECT model, tier FROM agent_calls ORDER BY id DESC LIMIT 1")
+    assert row["model"] == "muse-test" and row["tier"] == "meta"
+
+
+def test_one_kind_of_task_can_be_routed_to_another_provider(s):
+    api = setup(s)
+    seen = _other(s, "xai", "grok-test")
+    s.ctx.policy.data["routing"]["task_routes"] = {"trend_research": {"provider": "xai"}}
+    call_model(s.ctx, "prism", "s", "u", task_type="trend_research")
+    call_model(s.ctx, "prism", "s", "u", task_type="content_plan")
+    assert len(seen) == 1 and models(api) == ["claude-sonnet-5-5"]
+
+
+def test_lead_data_agents_stay_on_the_default_provider(s):
+    api = setup(s)
+    seen = _other(s, "xai", "grok-test")
+    s.ctx.policy.data["agents"]["sofia"]["provider"] = "xai"
+    call_model(s.ctx, "sofia", "s", "u")
+    assert seen == [] and models(api) == ["claude-sonnet-5-5"]
+    assert s.ctx.db.one("SELECT 1 FROM audit WHERE action='PROVIDER_BLOCKED_LEAD_DATA'")
+    s.ctx.policy.data["routing"]["lead_data_providers"] = ["anthropic", "xai"]   # the broker signed off
+    call_model(s.ctx, "sofia", "s", "u")
+    assert len(seen) == 1
+
+
+def test_missing_key_or_model_falls_back_to_claude_and_says_so(s):
+    api = setup(s)
+    s.ctx.policy.data["agents"]["prism"]["provider"] = "meta"      # no model id, no key
+    assert call_model(s.ctx, "prism", "s", "u") is not None
+    assert models(api) == ["claude-sonnet-5-5"]
+    assert s.ctx.db.one("SELECT 1 FROM audit WHERE action='PROVIDER_UNAVAILABLE'")

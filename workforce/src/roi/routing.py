@@ -37,6 +37,58 @@ def default_tier(ctx, agent: str) -> str:
     return agent_cfg(ctx, agent).get("model_default") or (_r(ctx, "defaults") or {}).get(agent) or "T2"
 
 
+def provider_for(ctx, agent: str, task_type: str | None) -> tuple[str, str | None]:
+    """(provider, explicit model or None) for this call. A task route wins over the agent's config. Anything that
+    handles lead or CRM data stays on the default provider unless routing.lead_data_providers lists the other one:
+    sending client data to another AI company is a decision for the broker, not a config typo."""
+    default = _r(ctx, "default_provider", "anthropic")
+    route = (_r(ctx, "task_routes") or {}).get(task_type or "") or {}
+    cfg = agent_cfg(ctx, agent)
+    prov = route.get("provider") or cfg.get("provider") or default
+    model = route.get("model") or (cfg.get("model") if cfg.get("provider") else None)
+    if prov != default:
+        if prov not in (_r(ctx, "providers") or {}):
+            _alert(ctx, "UNKNOWN_PROVIDER", agent=agent, provider=prov)
+            return default, None
+        if agent in (_r(ctx, "lead_data_agents") or []) and prov not in (_r(ctx, "lead_data_providers") or [default]):
+            _alert(ctx, "PROVIDER_BLOCKED_LEAD_DATA", agent=agent, provider=prov)
+            return default, None
+    return prov, (model if prov != default else None)
+
+
+def _openai_compatible(base_url: str, key: str, body: dict) -> dict:
+    """POST {base}/chat/completions (xAI, Meta Model API and others speak this format). Returns our usual shape."""
+    import urllib.request
+    req = urllib.request.Request(base_url.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        d = json.loads(r.read())
+    u = d.get("usage") or {}
+    cached = ((u.get("prompt_tokens_details") or {}).get("cached_tokens")) or 0
+    return {"model": d.get("model") or body["model"],
+            "content": [{"type": "text", "text": ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""}],
+            "usage": {"input_tokens": max(0, int(u.get("prompt_tokens") or 0) - cached), "cache_read_input_tokens": cached,
+                      "output_tokens": int(u.get("completion_tokens") or 0)}}
+
+
+def _other_provider(ctx, prov: str, model: str | None, system: str, user: str, max_tokens: int):
+    """(transport callable, model) for a non-default provider, or (None, reason)."""
+    spec = (_r(ctx, "providers") or {}).get(prov) or {}
+    model = model or spec.get("default_model")
+    if not model:
+        return None, "no model set"
+    fake = (getattr(ctx, "provider_transports", None) or {}).get(prov)
+    if fake:
+        return (lambda body: fake(body)), model
+    try:
+        key = ctx.vault.get(spec.get("vault_key"), "router") if ctx.vault else None
+    except Exception:
+        key = None
+    if not key:
+        return None, f"no {spec.get('vault_key')} in the Vault"
+    return (lambda body: _openai_compatible(spec["base_url"], key, body)), model
+
+
 def model_for(ctx, tier: str) -> str:
     tiers = _r(ctx, "tiers") or {}
     return tiers.get(tier) or tiers.get("T2") or "claude-sonnet-5-5"
@@ -135,26 +187,44 @@ def call_model(ctx, agent: str, system: str, user: str, *, task_type: str | None
     base = tier or default_tier(ctx, agent)
     use, reason = escalate(ctx, agent, base, triggers or [], task_type)
     pv = agent_cfg(ctx, agent).get("active_prompt_version")
-    if llm is None or not getattr(llm, "available", False):
+    prov, pmodel = provider_for(ctx, agent, task_type)
+    default_prov = _r(ctx, "default_provider", "anthropic")
+    other = None
+    if prov != default_prov and not reason:   # an escalated call always goes to the default provider's higher tier
+        other, pmodel = _other_provider(ctx, prov, pmodel, system, user, max_tokens)
+        if other is None:
+            _alert(ctx, "PROVIDER_UNAVAILABLE", agent=agent, provider=prov, why=pmodel)
+            prov = default_prov
+    else:
+        prov = default_prov
+    if other is None and (llm is None or not getattr(llm, "available", False)):
         return None
     use, blocked = guard(ctx, agent, use, urgent)
     if use is None:
         log_call(ctx, agent, task_type, base, None, status=blocked, success=False, lead_id=lead_id, prompt_version=pv)
         return None
-    if getattr(llm, "meter", None) and not llm.meter.allow(agent, use, urgent):
+    meter = getattr(llm, "meter", None)
+    if meter and not meter.allow(agent, use, urgent):
         log_call(ctx, agent, task_type, use, None, status="blocked_budget", success=False, lead_id=lead_id, prompt_version=pv)
         return None
-    model = model_for(ctx, use)
     if want_json:
         system = system + "\nReturn only valid JSON, no prose."
-    body = {"model": model, "max_tokens": max_tokens,
-            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            "messages": [{"role": "user", "content": user}]}
+    if other:
+        model, use = pmodel, prov          # agent_calls.tier records the provider for non-default calls
+        body = {"model": model, "max_tokens": max_tokens,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        send = other
+    else:
+        model = model_for(ctx, use)
+        body = {"model": model, "max_tokens": max_tokens,
+                "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                "messages": [{"role": "user", "content": user}]}
+        send = lambda b: llm._transport(llm.api_key, b)
     tries = 1 + int(_r(ctx, "escalation.max_retries_per_call", 1))
     data, t0 = None, time.monotonic()
     for _ in range(tries):
         try:
-            data = llm._transport(llm.api_key, body)
+            data = send(body)
             break
         except Exception:
             data = None
@@ -163,10 +233,11 @@ def call_model(ctx, agent: str, system: str, user: str, *, task_type: str | None
         log_call(ctx, agent, task_type, use, model, escalated=bool(reason), reason=reason, latency_ms=ms,
                  success=False, status="failed", lead_id=lead_id, prompt_version=pv, experiment_id=experiment_id,
                  variant_id=variant_id)
-        if llm.meter:
-            llm.meter.record(agent, use, model, {}, urgent, "failed")
+        if meter:
+            meter.record(agent, use, model, {}, urgent, "failed")
         return None
-    llm.calls += 1
+    if llm is not None:
+        llm.calls += 1
     usage = data.get("usage") or {}
     from .llm import price_call
     prices = _r(ctx, "pricing") or ctx.policy.get("model_routing.prices_usd_per_mtok", {}) or {}
@@ -174,8 +245,8 @@ def call_model(ctx, agent: str, system: str, user: str, *, task_type: str | None
     log_call(ctx, agent, task_type, use, data.get("model") or model, escalated=bool(reason), reason=reason, usage=usage,
              cost=cost, latency_ms=ms, success=True, status="ok", lead_id=lead_id, prompt_version=pv,
              experiment_id=experiment_id, variant_id=variant_id)
-    if llm.meter:
-        llm.meter.record(agent, use, data.get("model") or model, usage, urgent, "ok")
+    if meter:
+        meter.record(agent, use, data.get("model") or model, usage, urgent, "ok")
     text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
     if not want_json:
         return text

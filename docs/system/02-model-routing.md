@@ -58,3 +58,17 @@ Bulk tagging, logging, dedupe, simple summaries, and retries of a call that alre
 | Per-agent daily cap | Pause non-urgent work and alert | per agent yaml |
 | Runaway detector | More than N calls/min from one agent → pause and alert | `60/min` |
 | Outage fallback | 3 Fable errors in a row → route T1 to Opus for 30 min | — |
+
+## Other AI providers (Grok, Muse)
+
+One repo and one server run every agent; the provider is a config choice per agent or per kind of task, not a
+second codebase. `config/routing.yaml` lists providers (`xai`, `meta`; both use the OpenAI chat-completions format).
+
+- Whole agent: `provider: meta` (and optionally `model:`) in `config/agents/<agent>.yaml`
+- One kind of task: `task_routes: {trend_research: {provider: xai}}`
+- Keys: `XAI_API_KEY`, `META_MODEL_API_KEY` in the Vault. Model ids and prices: verify in each console, then set
+  `providers.<name>.default_model` and add the model under `pricing`.
+- Every call still goes through `call_model()`: same budgets, same `agent_calls` log (the tier column shows the provider).
+- Agents that see lead or CRM data stay on Claude unless the provider is added to `lead_data_providers`. That sends
+  client data to another company, so it needs the broker's sign-off and a read of that provider's data terms.
+- A missing key or model falls back to Claude and logs `PROVIDER_UNAVAILABLE`. Escalated calls always go to Claude.

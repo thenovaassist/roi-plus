@@ -19,6 +19,27 @@ pricing:
     long_prompt_tokens: 100000     # Haiku only: prompts above this are billed at the long rates
     long: {input: 0.50, cache_write: 0.625, cache_read: 0.05, output: 2.50}
 
+# Other AI providers. Both speak the OpenAI chat-completions format, so one connector covers them.
+# An agent opts in with `provider:` (and optionally `model:`) in config/agents/<agent>.yaml, or one kind of task opts in
+# under task_routes. Tiers, escalation and the Fable cap apply to the default provider; an escalated call always goes
+# back to it. Model ids and prices change often: VERIFY both in each provider's console before turning one on.
+default_provider: anthropic
+providers:
+  xai:
+    base_url: https://api.x.ai/v1
+    vault_key: XAI_API_KEY
+    default_model: null            # e.g. the current Grok model id from console.x.ai
+  meta:
+    base_url: https://api.meta.ai/v1
+    vault_key: META_MODEL_API_KEY
+    default_model: null            # e.g. the current Muse Spark model id from developer.meta.com
+task_routes: {}                    # e.g. {trend_research: {provider: xai}, social_caption: {provider: meta}}
+
+# Agents that see lead or CRM data stay on the default provider unless the other provider is listed here.
+# Adding one means client data goes to that company: get the broker's sign-off and check its data terms first.
+lead_data_agents: [sofia, outreach, baton, compliance, census, census_synthesis, nova, atlas, scout, roy, orchestrator, coach, monitor]
+lead_data_providers: [anthropic]
+
 # Default tier per agent when its own config doesn't say (agents/*.yaml wins)
 defaults:
   orchestrator: T1
@@ -38,6 +59,8 @@ defaults:
   contracts: T1
   roy: T2
   compliance: T3
+
+# Other providers' prices go in `pricing` above under their model id, same fields, once verified.
 
 escalation:
   T2_to_T1: [HIGH_VALUE, HOT_REPLY, SENSITIVE, LOW_CONFIDENCE, QA_FAIL, MULTI_STEP_PLAN, MANUAL]
