@@ -12,6 +12,7 @@
   roi census research                learn the CRM itself: what the key can do, and each agent's route
   roi census routes                  the latest CRM profile and routes
   roi census approve --campaign NAME --by NAME   (or --all) let Sofia work a campaign Census recommended
+  roi cma "123 Main St" [--radius 1] [--email-me you@x.com] [--to client@x.com]   build a branded CMA now
   roi outreach lists                 the CRM's lists (smart lists), with ids for outreach.campaigns
   roi outreach run --campaign NAME   one Sofia outreach pass now, then its summary
   roi outreach report                what outreach did today: texted, replies, hot handoffs, drafts
@@ -82,6 +83,9 @@ def main(argv=None):
     v = sp.add_parser("vault"); v.add_argument("action", choices=["set", "list", "revoke", "log"]); v.add_argument("name", nargs="?")
     for name in ("crm", "fub"):
         f = sp.add_parser(name); f.add_argument("action", choices=["whoami", "pull"]); f.add_argument("--limit", type=int, default=25)
+    cm = sp.add_parser("cma"); cm.add_argument("address"); cm.add_argument("--radius", type=float)
+    cm.add_argument("--email-me"); cm.add_argument("--to", action="append", default=[])
+    cm.add_argument("--out", help="also save the PDF here")
     ce = sp.add_parser("census"); ce.add_argument("action", choices=["run", "show", "approve", "research", "routes"])
     ce.add_argument("--campaign"); ce.add_argument("--all", action="store_true"); ce.add_argument("--by", default="")
     ce.add_argument("--sample", type=int)
@@ -217,6 +221,20 @@ def main(argv=None):
         if not by_user:
             print("Tip: add crm_user_id to each person in roster.yaml so ROI knows who owns each lead.")
             print("CRM users:", ", ".join(f"{u['name']}={u['id']}" for u in users))
+        return
+
+    if args.cmd == "cma":
+        from .agents import cma
+        ctx = _ctx(args.tenant)
+        who = {"id": "cli", "email": args.email_me, "name": ctx.policy.get("tenant.team_name"), "branding": {}}
+        rid = cma.request(ctx, args.address, who, radius_miles=args.radius, email_me=bool(args.email_me),
+                          client_emails=args.to)
+        maestro.process(ctx)
+        r = cma.get(ctx, rid)
+        print(r["summary"] or r["status"])
+        if args.out and r.get("pdf"):
+            open(args.out, "wb").write(bytes(r["pdf"]))
+            print(f"Saved: {args.out}")
         return
 
     if args.cmd == "census":

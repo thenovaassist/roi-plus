@@ -86,8 +86,13 @@ CREATE TABLE IF NOT EXISTS crm_profile (
 CREATE TABLE IF NOT EXISTS mls_listings (
   organization_id TEXT NOT NULL, listing_key TEXT NOT NULL, listing_id TEXT, status TEXT, price REAL,
   close_price REAL, close_date TEXT, beds REAL, baths REAL, sqft REAL, year_built INTEGER, property_type TEXT,
-  city TEXT, zip TEXT, address TEXT, modified_at TEXT, days_on_market INTEGER, synced_at TEXT,
+  city TEXT, zip TEXT, address TEXT, modified_at TEXT, days_on_market INTEGER, latitude REAL, longitude REAL,
+  original_price REAL, synced_at TEXT,
   PRIMARY KEY(organization_id, listing_key)
+);
+CREATE TABLE IF NOT EXISTS cma_reports (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, requested_by TEXT, requested_at TEXT, address TEXT,
+  request TEXT, status TEXT, data TEXT, summary TEXT, pdf BLOB, pdf_name TEXT, ready_at TEXT
 );
 CREATE TABLE IF NOT EXISTS usage (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,

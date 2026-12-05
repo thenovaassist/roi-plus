@@ -13,7 +13,8 @@ import urllib.request
 
 FIELDS = ["ListingKey", "ListingId", "StandardStatus", "ListPrice", "ClosePrice", "CloseDate", "BedroomsTotal",
           "BathroomsTotalInteger", "LivingArea", "YearBuilt", "PropertyType", "PropertySubType", "City",
-          "PostalCode", "UnparsedAddress", "ModificationTimestamp", "DaysOnMarket"]
+          "PostalCode", "UnparsedAddress", "ModificationTimestamp", "DaysOnMarket", "Latitude", "Longitude",
+          "OriginalListPrice"]
 
 
 class MLSError(Exception):
@@ -62,7 +63,8 @@ def normalize(r: dict) -> dict:
             "baths": num("BathroomsTotalInteger"), "sqft": num("LivingArea"), "year_built": num("YearBuilt"),
             "property_type": r.get("PropertyType"), "city": r.get("City"), "zip": r.get("PostalCode"),
             "address": r.get("UnparsedAddress"), "modified_at": r.get("ModificationTimestamp"),
-            "days_on_market": num("DaysOnMarket")}
+            "days_on_market": num("DaysOnMarket"), "latitude": num("Latitude"), "longitude": num("Longitude"),
+            "original_price": num("OriginalListPrice")}
 
 
 class RESO:

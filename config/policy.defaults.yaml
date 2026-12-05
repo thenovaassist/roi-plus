@@ -252,6 +252,10 @@ courier:
   live_capabilities: []            # e.g. [agent_alert] for Baton live, later [client_message]. Empty = nothing real is executed.
   agent_alert_provider: twilio     # Baton's alerts to team members, to each roster entry's `phone`
   client_message_provider: twilio  # twilio (logged to the FUB timeline) | fub_ui (legacy screen-sender)
+  email_provider: sendgrid         # agent_email / client_email (CMA PDFs). Key in the Vault: SENDGRID_API_KEY
+  email:
+    from: null                     # a verified sender on the team's domain, e.g. reports@lightbourngroup.com
+    max_attachment_mb: 10
   twilio:
     alerts_from: null              # E.164 number on the team's A2P 10DLC campaign, e.g. "+19155550100"
     clients_from: null
@@ -390,6 +394,26 @@ census:
   seller_window: ["08:00", "20:00"]  # campaigns run all day; batches and daily budgets spread the texts out
   default_window: ["08:00", "20:00"]
   research_refresh_days: 7         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
+
+# ---------------------------------------------------------------------------
+# CMA on request (Jarvis: "listing appointment at 123 Main, pull a CMA and absorption rate within a mile")
+# Built from the brokerage's licensed MLS copy only. A pricing tool for the agent, not an appraisal.
+# ---------------------------------------------------------------------------
+cma:
+  radius_miles: 1.0                # default when the agent doesn't say
+  widen_radius_miles: [1.5, 2.0]   # tried in order when fewer than min_comps are found
+  max_radius_miles: 5
+  sold_within_days: 180
+  min_comps: 3
+  max_comps: 6
+  beds_tolerance: 1
+  sqft_tolerance_pct: 20
+  active_competition_shown: 5
+  absorption_months: 6             # sold in the last N months / N = homes sold per month
+  market_months_of_inventory:      # common rule of thumb for the label only
+    sellers_below: 4
+    buyers_above: 6
+  email_subject: "Your market analysis for {address}"
 
 # ---------------------------------------------------------------------------
 # Integrations a team connects at onboarding (Roy writes these; secrets live in the Vault, never here)

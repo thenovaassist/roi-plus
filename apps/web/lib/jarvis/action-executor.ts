@@ -50,3 +50,6 @@ registerContractHandlers();
 
 import { registerMlsHandlers } from "@/lib/jarvis/handlers/mls-handlers";
 registerMlsHandlers();
+
+import { registerCmaHandlers } from "@/lib/jarvis/handlers/cma-handlers";
+registerCmaHandlers();

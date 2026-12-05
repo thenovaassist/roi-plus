@@ -9,7 +9,7 @@ from ..util import iso, loads, minutes_between, next_window_start, parse
 from . import atlas, baton, booker, guardian, nova, pulse, sofia
 
 PRIORITY = {"message.inbound": 1, "human.activity": 0, "agent.accept": 1, "lead.created": 1,
-            "disposition": 2, "fub.person": 4}
+            "disposition": 2, "fub.person": 4, "cma.requested": 2, "cma.send": 2}
 
 
 def is_opt_out(ctx, body: str) -> bool:
@@ -47,6 +47,12 @@ def handle(ctx, ev: dict):
         baton.accept(ctx, pl["handoff_id"], pl["agent"])
     elif t == "disposition":
         baton.set_disposition(ctx, cid, pl["disposition"])
+    elif t == "cma.requested":
+        from . import cma
+        cma.build(ctx, pl["report_id"])
+    elif t == "cma.send":  # the agent asked to send an existing CMA to clients
+        from . import cma
+        cma.deliver(ctx, pl["report_id"], pl.get("client_emails") or [], pl.get("confirmed_by"))
     else:
         ctx.say("maestro", f"Unknown event type {t}; sent to review", cid)
     return cid

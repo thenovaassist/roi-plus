@@ -92,6 +92,9 @@ TRAINING:
 MLS (read-only, from the brokerage's licensed feed):
 - SEARCH_MLS: Search MLS listings. Optional: city, zip, min_price, max_price, min_beds, min_baths, property_type, status (active/pending/closed, default active), limit (max 10). Turn spoken prices into numbers ("under 300" = max_price 300000).
 - GET_COMPS: Sold comps for a CMA. Required: zip. Optional: min_beds, min_price, max_price, limit.
+- PREPARE_CMA: Full branded CMA PDF with comps, suggested price range and absorption rate, built in about a minute. Required: property_address. Optional: radius_miles ("within a mile" = 1), beds, baths, sqft, email_me (default true), client_emails (only addresses the agent says out loud or picks; never guess one).
+- GET_CMA: Read back a CMA's results or check if it's ready. Optional: property_address (default: the latest).
+- SEND_CMA: Email a finished CMA to clients. Required: client_emails. Optional: property_address (default: the latest).
 
 LISTINGS:
 - CREATE_LISTING_CONTENT: Generate listing content. Required: property_address or deal_search. Creates a task to generate in the Listing Studio.

@@ -12,7 +12,8 @@ from ..util import iso, parse
 from . import MLSError, build_filter, connect, normalize
 
 COLS = ["listing_id", "status", "price", "close_price", "close_date", "beds", "baths", "sqft", "year_built",
-        "property_type", "city", "zip", "address", "modified_at", "days_on_market"]
+        "property_type", "city", "zip", "address", "modified_at", "days_on_market", "latitude", "longitude",
+        "original_price"]
 
 
 def _client(ctx):

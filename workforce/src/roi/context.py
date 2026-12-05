@@ -23,6 +23,7 @@ class Ctx:
     sender: object = None  # FUB screen-sender (Courier's texting tool), only when enabled
     twilio: object = None  # Twilio client; Courier builds it from the Vault on first live send
     mls: object = None     # licensed MLS feed client (roi.mls); built from policy + Vault when unset
+    email: object = None   # email sender (roi.providers.email); Courier builds it from the Vault when unset
 
     def __post_init__(self):
         # Every model call for this team is priced and checked against its daily budget.

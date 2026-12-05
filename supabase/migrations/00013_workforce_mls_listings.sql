@@ -18,11 +18,15 @@ create table if not exists workforce.mls_listings (
   address          text,
   modified_at      timestamptz,
   days_on_market   integer,
+  latitude         double precision,
+  longitude        double precision,
+  original_price   numeric,
   synced_at        timestamptz,
   primary key (organization_id, listing_key)
 );
 create index if not exists ix_wf_mls_search on workforce.mls_listings(organization_id, status, price);
 create index if not exists ix_wf_mls_zip on workforce.mls_listings(organization_id, zip);
+create index if not exists ix_wf_mls_geo on workforce.mls_listings(organization_id, latitude, longitude);
 
 do $$
 begin

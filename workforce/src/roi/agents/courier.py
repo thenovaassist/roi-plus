@@ -20,6 +20,8 @@ def execute(ctx, proposal_id, agent, capability, contact_id, payload):
             from ..fub_ui import safe_to_send
             ok, why = safe_to_send(ctx, db.contact(contact_id))
             status, ref, detail = ("queued", f"fubui:{oid}", {"provider": "fub_ui"}) if ok else ("blocked", "", {"why": why})
+        elif capability in ("agent_email", "client_email") and p.get("courier.email_provider") == "sendgrid":
+            status, ref, detail = _email(ctx, payload)
         elif capability in REAL_PROVIDERS and ctx.crm:
             try:
                 ref = _call_crm(ctx, capability, contact_id, payload)
@@ -38,6 +40,28 @@ def execute(ctx, proposal_id, agent, capability, contact_id, payload):
                        agent + ("[shadow]" if status == "shadow_sent" else ""), payload["text"])
         db.update_contact(contact_id, last_touch_at=iso(ctx.now))
     return {"outbox_id": oid, "status": status, "ref": ref}
+
+
+def _email(ctx, payload):
+    """A CMA (or other report) by email, the PDF read from the database by id, never carried in the proposal."""
+    from ..providers.email import EmailError, SendGrid
+    att = None
+    if payload.get("report_id"):
+        row = ctx.db.one("SELECT pdf, pdf_name FROM cma_reports WHERE id=? AND organization_id=?",
+                         (payload["report_id"], ctx.db.tenant))
+        if not row or not row["pdf"]:
+            return "failed", "", {"why": "REPORT_PDF_MISSING"}
+        data = bytes(row["pdf"])
+        if len(data) > ctx.policy.get("courier.email.max_attachment_mb", 10) * 1024 * 1024:
+            return "failed", "", {"why": "ATTACHMENT_TOO_LARGE"}
+        att = (row["pdf_name"] or "report.pdf", data)
+    try:
+        client = getattr(ctx, "email", None) or SendGrid(ctx.vault.get("SENDGRID_API_KEY", "courier") if ctx.vault else None)
+        r = client.send(ctx.policy.get("courier.email.from"), payload["to"], payload["subject"], payload["text"],
+                        payload.get("reply_to"), att)
+        return "sent", f"email:{r.get('id') or '?'}", {"provider": "sendgrid", "to": payload["to"]}
+    except (EmailError, Exception) as e:
+        return "failed", "", {"error": str(e)[:300]}
 
 
 def _twilio(ctx):

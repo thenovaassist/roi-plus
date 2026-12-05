@@ -7,7 +7,7 @@ name = "roi-workforce"
 version = "0.3.0"
 description = "ROI Workforce: the always-on agent engine behind the ROI app (Maestro, Guardian, Courier and the agent roster)"
 requires-python = ">=3.11"
-dependencies = ["pyyaml>=6", "cryptography>=41", "psycopg[binary]>=3.1"]
+dependencies = ["pyyaml>=6", "cryptography>=41", "psycopg[binary]>=3.1", "reportlab>=4"]
 
 [project.optional-dependencies]
 keychain = ["keyring>=24"]

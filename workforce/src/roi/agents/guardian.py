@@ -13,6 +13,7 @@ CAPS = {
     "booker": {"calendar_hold", "crm_appointment"},
     "nova": {"crm_note"},
     "insight": {"agent_alert"},
+    "scout": {"agent_email", "client_email"},
     "maestro": set(),
 }
 CLIENT_CAPS = {"client_message"}
@@ -83,6 +84,28 @@ def _hard_denies(ctx, agent, capability, contact, payload) -> list[str]:
                 r.append("LIVE_GATE_AI_DISCLOSURE_UNSET")
             if not p.get("consent.broker_name"):
                 r.append("LIVE_GATE_BROKER_NAME_UNSET")  # TREC: the broker's name goes in client texts
+
+    if capability in ("agent_email", "client_email"):
+        to = (payload.get("to") or "").strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", to):
+            r.append("BAD_EMAIL_ADDRESS")
+        if capability == "agent_email" and to != (payload.get("requester_email") or "").strip().lower():
+            r.append("AGENT_EMAIL_NOT_TO_REQUESTER")   # the agent's copy only ever goes to the agent who asked
+        if capability == "client_email":
+            if not payload.get("confirmed_by"):
+                r.append("CLIENT_EMAIL_NOT_CONFIRMED")  # a client gets an email only when their agent asked for it
+            if contact and contact["suppressed"]:
+                r.append("SUPPRESSED")
+            if contact and db.switch_active("contact", contact["id"]):
+                r.append("KILL_SWITCH_CONTACT")
+            text = payload.get("text", "")
+            if "\u2014" in text or "\u2014" in payload.get("subject", ""):
+                r.append("EM_DASH")
+            if ADVICE.search(text) or any(b in text.lower() for b in BANNED):
+                r.append("CONTENT_NOT_ALLOWED")
+        if ctx.policy.mode in ("limited_live", "live") and capability in (p.get("courier.live_capabilities") or []) \
+                and not p.get("courier.email.from"):
+            r.append("LIVE_GATE_EMAIL_FROM_UNSET")
 
     if capability == "crm_appointment":
         # A CRM can contact the client on its own (FUB's invitation emails and reminder texts).
