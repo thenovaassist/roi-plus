@@ -14,6 +14,9 @@ CAPS = {
     "nova": {"crm_note"},
     "insight": {"agent_alert"},
     "scout": {"agent_email", "client_email"},
+    "ledger": {"agent_alert"},     # oversight: reports to Chato only
+    "monitor": {"agent_alert"},
+    "coach": {"agent_alert"},
     "maestro": set(),
 }
 CLIENT_CAPS = {"client_message"}

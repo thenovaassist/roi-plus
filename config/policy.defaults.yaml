@@ -418,6 +418,39 @@ orchestrator:
   census_stale_hours: 48           # older Census: reduced plan (replies and hot leads only) and an alert         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
 
 # ---------------------------------------------------------------------------
+# Oversight team (internal; reports to Chato; never contacts leads or writes to a CRM)
+# ---------------------------------------------------------------------------
+oversight:
+  report_to: []                    # roster ids that get Ledger/Monitor/Coach reports; empty = insight.report_to
+  ledger:
+    daily_at: "21:00"
+    weekly_day: 0                  # Monday
+    weekly_at: "05:30"
+    send_all_clear: true           # one line on quiet days ("All clear · $X · N appts")
+    spike_multiple: 2              # spend above this x the 7-day average is an alert
+    no_output_min_usd: 1.0         # a lead-facing agent spending this with no messages out is an alert
+    opt_out_min_sends: 20          # a number needs this many sends before its opt-out rate counts
+    slow_days: 3                   # a number over the opt-out line runs at half its cap this long
+  monitor:
+    at: "05:15"
+    min_sample: 50                 # calls per tier before a DEMOTE flag
+    min_sample_escalation: 20
+    promote_escalation_rate: 0.30
+  coach:
+    at: "05:00"
+    auto_promote: false            # trust ramp: weeks 1-4 Chato approves everything; then turn on for low-risk rows
+    auto_start: false              # low-risk experiments start without approval once this is on
+    max_new_experiments: 2         # per morning
+    max_open_experiments: 4
+    note_min_sends: 10
+  experiments:
+    min_sample: 100                # sends per arm before deciding (or max_days, whichever first)
+    max_days: 14
+    guardrail_multiple: 1.5        # test opt-out rate above this x control: rolled back, even mid-experiment
+    guardrail_min_sends: 20
+    opt_out_floor: 0.01
+
+# ---------------------------------------------------------------------------
 # Compliance gate (protected: Coach never changes these)
 # ---------------------------------------------------------------------------
 compliance:

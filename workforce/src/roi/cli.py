@@ -12,6 +12,13 @@
   roi census research                learn the CRM itself: what the key can do, and each agent's route
   roi census routes                  the latest CRM profile and routes
   roi census approve --campaign NAME --by NAME   (or --all) let Sofia work a campaign Census recommended
+  roi census labels [--incremental]  label every contact and rebuild the ROI Outreach List
+  roi plan [--force]                 the Orchestrator's day plan (who gets contacted today, within caps)
+  roi ledger [--weekly]              cost and output: today's summary or the weekly rundown
+  roi monitor                        tier and quality flags, experiment verdicts
+  roi coach                          the pre-shift audit: rollbacks, proposals, notes
+  roi experiments list | start ID --by NAME | promote ID --by NAME | stop ID --by NAME
+  roi versions seed | list | activate ID --by NAME
   roi cma "123 Main St" [--radius 1] [--email-me you@x.com] [--to client@x.com]   build a branded CMA now
   roi outreach lists                 the CRM's lists (smart lists), with ids for outreach.campaigns
   roi outreach run --campaign NAME   one Sofia outreach pass now, then its summary
@@ -86,7 +93,15 @@ def main(argv=None):
     cm = sp.add_parser("cma"); cm.add_argument("address"); cm.add_argument("--radius", type=float)
     cm.add_argument("--email-me"); cm.add_argument("--to", action="append", default=[])
     cm.add_argument("--out", help="also save the PDF here")
-    ce = sp.add_parser("census"); ce.add_argument("action", choices=["run", "show", "approve", "research", "routes"])
+    ce = sp.add_parser("census"); ce.add_argument("action", choices=["run", "show", "approve", "research", "routes", "labels"])
+    ce.add_argument("--incremental", action="store_true")
+    pl = sp.add_parser("plan"); pl.add_argument("--force", action="store_true")
+    lg = sp.add_parser("ledger"); lg.add_argument("--weekly", action="store_true")
+    sp.add_parser("monitor"); sp.add_parser("coach")
+    ex = sp.add_parser("experiments"); ex.add_argument("action", choices=["list", "start", "promote", "stop"])
+    ex.add_argument("id", nargs="?"); ex.add_argument("--by", default="")
+    vs = sp.add_parser("versions"); vs.add_argument("action", choices=["seed", "list", "activate"])
+    vs.add_argument("id", nargs="?"); vs.add_argument("--by", default="")
     ce.add_argument("--campaign"); ce.add_argument("--all", action="store_true"); ce.add_argument("--by", default="")
     ce.add_argument("--sample", type=int)
     o = sp.add_parser("outreach"); o.add_argument("action", choices=["lists", "run", "report"])
@@ -237,9 +252,52 @@ def main(argv=None):
             print(f"Saved: {args.out}")
         return
 
+    if args.cmd in ("plan", "ledger", "monitor", "coach", "experiments", "versions"):
+        from .agents import oversight, orchestrator
+        from . import versions as V
+        ctx = _ctx(args.tenant)
+        if args.cmd == "plan":
+            orchestrator.plan(ctx, force=args.force)
+            print(ctx.db.one("SELECT summary FROM day_plans WHERE organization_id=? ORDER BY created_at DESC LIMIT 1",
+                             (ctx.db.tenant,))["summary"])
+        elif args.cmd == "ledger":
+            print((oversight.ledger_weekly(ctx) if args.weekly else oversight.ledger_daily(ctx))["text"])
+        elif args.cmd == "monitor":
+            out = oversight.monitor_daily(ctx)
+            print("\n".join(f"- {f['agent']}: {f['change']} ({f['evidence']})" for f in out["flags"]) or "No flags.")
+            for v in out["verdicts"]:
+                print(f"{v['experiment_id']}: {v['verdict']}")
+        elif args.cmd == "coach":
+            print(oversight.coach_morning(ctx)["text"])
+        elif args.cmd == "experiments":
+            if args.action == "list":
+                for e in ctx.db.q("SELECT id, status, autonomy, hypothesis FROM experiments ORDER BY created_at DESC"):
+                    print(f"{e['id']}  {e['status']:<11} {e['autonomy']:<11} {e['hypothesis']}")
+            else:
+                if not args.id or not args.by:
+                    sys.exit("roi experiments " + args.action + " ID --by \"Your Name\"")
+                print(oversight.approve_experiment(ctx, args.id, args.by, args.action))
+        else:
+            if args.action == "seed":
+                print(f"Seeded {V.seed(ctx)} version(s).")
+            elif args.action == "list":
+                for v in ctx.db.q("SELECT id, status, protected, created_by FROM prompt_versions ORDER BY name, created_at"):
+                    print(f"{v['id']:<40} {v['status']:<8} {'protected' if v['protected'] else '':<10} {v['created_by']}")
+            else:
+                if not args.id or not args.by:
+                    sys.exit("roi versions activate ID --by \"Your Name\"")
+                V.activate(ctx, args.id, args.by)
+                print(f"{args.id} is active.")
+        return
+
     if args.cmd == "census":
         from .agents import census
-        ctx = _ctx(args.tenant, with_crm=args.action in ("run", "research"))
+        ctx = _ctx(args.tenant, with_crm=args.action in ("run", "research", "labels"))
+        if args.action == "labels":
+            from .agents import census_labels
+            out = census_labels.run(ctx, full=not args.incremental)
+            print(out["report"]["summary"])
+            return
         if args.action in ("research", "routes"):
             from .agents import census_research as cr
             prof = cr.research(ctx) if args.action == "research" else cr.latest(ctx)
