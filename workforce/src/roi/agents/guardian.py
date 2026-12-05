@@ -18,6 +18,9 @@ CAPS = {
     "monitor": {"agent_alert"},
     "coach": {"agent_alert"},
     "maestro": set(),
+    # Draft-only agents: they file work items for a person and can cause no outside effect at all.
+    **{a: set() for a in ("prism", "radar", "lens", "loop", "commons", "studio", "critic", "ranger", "dialer", "anchor",
+                          "quill", "compass", "apex", "forge", "beacon", "signal", "tempo", "spend")},
 }
 CLIENT_CAPS = {"client_message"}
 PROACTIVE_KINDS = {"connect", "cadence", "nurture", "reactivation", "outreach", "check_in"}

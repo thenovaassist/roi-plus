@@ -37,7 +37,8 @@ task_routes: {}                    # e.g. {trend_research: {provider: xai}, soci
 
 # Agents that see lead or CRM data stay on the default provider unless the other provider is listed here.
 # Adding one means client data goes to that company: get the broker's sign-off and check its data terms first.
-lead_data_agents: [sofia, outreach, baton, compliance, census, census_synthesis, nova, atlas, scout, roy, orchestrator, coach, monitor]
+lead_data_agents: [sofia, outreach, baton, compliance, census, census_synthesis, nova, atlas, scout, roy, orchestrator, coach, monitor,
+                   ranger, dialer, anchor, quill, compass, radar, lens, loop, commons, studio, critic]
 lead_data_providers: [anthropic]
 
 # Default tier per agent when its own config doesn't say (agents/*.yaml wins)

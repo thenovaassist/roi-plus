@@ -26,6 +26,7 @@
   roi doctor                         preflight for a server: database, keys, config, what's still blocking live
   roi run [--once] [--interval 30]   process one team's events and timers (single process)
   roi work [--workers 4]             always-on worker pool for every team (needs ROI_DATABASE_URL, Postgres)
+  roi desk list|show|approve|reject [ID] --by NAME   work the draft-only agents filed for review
   roi report                         Insight report from the local database
   roi trace CONTACT_ID               everything ROI did for one contact
   roi queue                          proposals waiting for human review
@@ -105,6 +106,8 @@ def main(argv=None):
     vs.add_argument("id", nargs="?"); vs.add_argument("--by", default="")
     ce.add_argument("--campaign"); ce.add_argument("--all", action="store_true"); ce.add_argument("--by", default="")
     ce.add_argument("--sample", type=int)
+    dk = sp.add_parser("desk"); dk.add_argument("action", choices=["list", "show", "approve", "reject"])
+    dk.add_argument("id", nargs="?"); dk.add_argument("--by", default=""); dk.add_argument("--agent"); dk.add_argument("--status")
     o = sp.add_parser("outreach"); o.add_argument("action", choices=["lists", "run", "report"])
     o.add_argument("--campaign"); o.add_argument("--limit", type=int)
     wk = sp.add_parser("work"); wk.add_argument("--workers", type=int, default=int(os.environ.get("ROI_WORKERS", "4")))
@@ -308,6 +311,26 @@ def main(argv=None):
                 print(f"{args.id} is active.")
         return
 
+    if args.cmd == "desk":   # what the draft-only agents filed for a person
+        from . import work
+        ctx = _ctx(args.tenant)
+        if args.action == "list":
+            rows = work.find(ctx, agent=args.agent, status=args.status or "needs_review")
+            for r in rows:
+                print(f"{r['id']}  {r['agent']:<9} {r['kind']:<16} {r['status']:<12} {r['subject'] or ''}  {','.join(r['reason_codes'])}")
+            print(f"{len(rows)} item(s)")
+        else:
+            if not args.id:
+                sys.exit("give the item id (roi desk list)")
+            if args.action == "show":
+                print(json.dumps(work.get(ctx, args.id), indent=2, default=str))
+            else:
+                try:
+                    out = work.review(ctx, args.id, args.action == "approve", args.by)
+                    print(f"{out['id']}: {out['status']} by {args.by}")
+                except (PermissionError, KeyError) as e:
+                    sys.exit(f"Not done: {e}")
+        return
     if args.cmd == "census":
         from .agents import census
         ctx = _ctx(args.tenant, with_crm=args.action in ("run", "research", "labels"))

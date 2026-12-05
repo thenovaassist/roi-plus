@@ -6,7 +6,7 @@ description: "Review expired and withdrawn listings, confirm they are eligible a
 # Expired and withdrawn listings
 
 Owner: Ranger and Outreach. Desk: Prospecting | owner outreach. Source: ROI Skill Base, item 14.
-Status: planned agent. This skill is the procedure it will follow; nothing runs until the agent is built, tested and approved.
+Status: built as a draft-only agent (`workforce/src/roi/agents/`). It files work items for a person (`roi desk list`) and cannot cause an outside effect.
 
 Load first: `roi-shared-contract`, `config/brain/conversation_brain.md` (the ROI standard, NEPQ, and "Advance the conversation and protect the client relationship"), and `brand-voice` for anything a client reads.
 

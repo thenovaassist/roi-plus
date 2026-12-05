@@ -541,3 +541,94 @@ pilot_proposals:
     conversations_per_day: 3
     appointments_per_week: 4
   reel_seconds: [20, 45]
+
+# ---------------------------------------------------------------------------
+# Draft-only agents (social, ads, prospecting, transactions, coaching). They file work items for a person.
+# Numbers marked STARTING POINT have not been approved by the broker or the budget owner.
+# ---------------------------------------------------------------------------
+critic:
+  special_ad_category: HOUSING
+  blocked_targeting: [age, age_min, age_max, gender, zip, zips, postal_code, exclusions, excluded_audiences, lookalike]
+  steering_phrases:                 # describe the property, never the people or the neighborhood's residents
+    - perfect for families
+    - perfect for young families
+    - great for families
+    - family-friendly neighborhood
+    - safe neighborhood
+    - good schools
+    - great schools
+    - exclusive neighborhood
+    - adults only
+    - no kids
+    - ideal for singles
+    - young professionals
+    - empty nesters
+    - mature couple
+    - walking distance to church
+    - able-bodied
+  unverifiable_claims: [guaranteed, will appreciate, can't lose, best price in, pre-approved, no risk]
+  require_team_name_in_ads: true
+
+prism:
+  ideas_per_week: 5
+  audiences: [first_time_buyer, move_up_seller, seller, relocation, past_client]
+  platforms: [instagram, tiktok, facebook, youtube]
+
+desks:                              # Lens, Loop, Commons, Studio
+  platform_agent: {instagram: lens, tiktok: loop, facebook: commons, youtube: studio}
+  responder_key: {instagram: meta_dm_responder, facebook: meta_dm_responder, tiktok: tiktok_dm_responder}
+  high_intent_words: [showing, tour, see it, price, how much, available, sell, selling, buy, buying, offer,
+                      ver la casa, precio, cuanto, disponible, vender, comprar]
+
+ads:
+  budget_owner: null                # roster id or name; the only person who can approve spend
+  monthly_budget_usd: null          # unset: Apex and Spend stay planning-only
+  cpl_ceiling_usd: null
+  min_sample_for_rate: 30           # closed-lead sample needed before a lead-to-close rate counts as supported
+  test_share_pct: 20                # STARTING POINT: share of an approved ceiling for tests
+  pacing_tolerance_pct: 15          # STARTING POINT
+  attribution_lag_days: 3           # STARTING POINT
+  channels:
+    meta: {agent: beacon, active: false}
+    google: {agent: signal, active: false}
+    tiktok: {agent: tempo, active: false}
+
+ranger:
+  statuses_to_review: [Expired, Withdrawn, Canceled]
+  held_statuses: [Withdrawn]        # possibly still represented: a licensed agent verifies first
+  freshness_days: 30
+  weights: {freshness: 40, fit: 30, verifiable: 30}
+  sensitive_flags: [probate, deceased, death, estate, obituary, divorce, foreclosure, pre-foreclosure, bankruptcy]
+  approved_sources: [mls]           # add county_records or a vendor export only after it is approved
+
+dialer:
+  max_queue: 40
+  recall_block_hours: 24
+  skip_dispositions: [already_has_agent, do_not_contact, not_interested, wrong_number, duplicate]
+  dispositions: [live, voicemail, no_answer, wrong_number, callback, opt_out, has_agent]
+  opener: "Hi {first_name}, this is {agent_name} with {team_name}. I'm calling about {reason}. Is now an okay time?"
+  voicemail: "Hi {first_name}, {agent_name} with {team_name}. I'm calling about {reason}. You can reach me at {callback_number}."
+  voicemail_allowed: false          # leave voicemail only once the broker approves it
+
+anchor:
+  milestones: [execution, earnest_money, option_period_end, title_commitment, inspection, appraisal, loan_approval,
+               repairs, walk_through, closing, possession]
+  reminder_days_before: [3, 1]      # STARTING POINT
+  offer_ack_minutes: 60             # STARTING POINT: an unacknowledged offer is escalated after this
+
+quill:
+  watermark: "DRAFT - NOT FOR SIGNATURE - PENDING LICENSED REVIEW"
+  reviewers: []                     # named licensed reviewers; empty = nothing can be released
+  catalog: {}                       # form_key: {name: "...", version: "...", required: [field, ...]} from the broker
+
+compass:
+  scenarios:
+    zillow_buyer_intro: {hidden_objection: "Burned by an agent who never called back"}
+    open_house_lead: {hidden_objection: "Not sure they can sell their current home in time"}
+    representation_objection: {hidden_objection: "Does not understand what the agreement commits them to"}
+    fee_discussion: {hidden_objection: "A relative told them every agent charges the same"}
+    fsbo: {hidden_objection: "Worried an agent will underprice the home to sell fast"}
+    expired_listing: {hidden_objection: "Embarrassed the home did not sell and tired of showings"}
+    pricing_objection: {hidden_objection: "Needs a certain net to afford the next home"}
+    no_show: {hidden_objection: "Partner was not on board with meeting yet"}
+  checks: [real_objection, clear_next_step, led_professionally]

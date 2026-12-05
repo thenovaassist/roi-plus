@@ -139,6 +139,12 @@ CREATE TABLE IF NOT EXISTS number_health (
   organization_id TEXT NOT NULL, number TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ok', reason TEXT, until TEXT,
   updated_at TEXT, PRIMARY KEY(organization_id, number)
 );
+CREATE TABLE IF NOT EXISTS work_items (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, agent TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT,
+  contact_id TEXT, status TEXT NOT NULL, payload TEXT, reason_codes TEXT, dedupe_key TEXT, owner TEXT, due_at TEXT,
+  created_at TEXT, reviewed_by TEXT, reviewed_at TEXT, review_note TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_work_items ON work_items(organization_id, agent, kind, status);
 CREATE TABLE IF NOT EXISTS usage (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,
   agent TEXT, tier TEXT, model TEXT, input_tokens INTEGER DEFAULT 0, output_tokens INTEGER DEFAULT 0,

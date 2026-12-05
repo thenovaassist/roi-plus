@@ -13,7 +13,7 @@ import pytest
 DSN = os.environ.get("ROI_TEST_DSN")
 ROOT = Path(__file__).resolve().parents[2]
 TEAMS = ["lightbourn-group", "desert-homes", "team-a", "team-b"]
-TABLES = ["agent_calls", "consent", "suppression", "compliance_decisions", "prompt_versions", "experiments",
+TABLES = ["work_items", "agent_calls", "consent", "suppression", "compliance_decisions", "prompt_versions", "experiments",
           "census_labels", "outreach_list", "day_plans", "number_health", "cma_reports", "mls_listings", "crm_profile", "crm_map", "outreach_runs", "usage", "audit", "switches", "seen", "offers", "handoffs", "outbox", "proposals",
           "events", "facts", "messages", "contacts"]
 
@@ -35,6 +35,7 @@ def _postgres_schema():
         c.execute((ROOT / "supabase" / "migrations" / "00013_workforce_mls_listings.sql").read_text())
         c.execute((ROOT / "supabase" / "migrations" / "00014_workforce_cma.sql").read_text())
         c.execute((ROOT / "supabase" / "migrations" / "00016_workforce_oversight.sql").read_text())
+        c.execute((ROOT / "supabase" / "migrations" / "00017_workforce_work_items.sql").read_text())
         for slug in TEAMS:
             c.execute("INSERT INTO public.organizations(name, slug) VALUES (%s, %s) ON CONFLICT (slug) DO NOTHING",
                       (slug, slug))
