@@ -201,6 +201,8 @@ booker:
   travel_buffer_minutes: 30
   reminders_hours_before: [24, 2]
   outcome_logged_within_hours_after_end: 2
+  crm_invite_client: false         # adding the client to a CRM appointment can trigger the CRM's own reminder texts
+  crm_send_invitation: false       # the CRM's invitation emails stay off; Sofia confirms with the client
   no_show_reschedule_draft_within_hours: 24
   showing_requires_access_confirmation: true
 
@@ -385,6 +387,23 @@ census:
   max_daily_budget: 80             # cap for the outreach campaigns Census proposes
   seller_window: ["08:00", "20:00"]  # campaigns run all day; batches and daily budgets spread the texts out
   default_window: ["08:00", "20:00"]
+  research_refresh_days: 7         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
+
+# ---------------------------------------------------------------------------
+# Integrations a team connects at onboarding (Roy writes these; secrets live in the Vault, never here)
+# ---------------------------------------------------------------------------
+integrations:
+  google_calendar: not_connected   # connected | not_connected. Booker reads real free/busy only when connected
+  calendar_file: false             # v0.1 test stand-in: tenants/<slug>/calendars.json counts as a verified calendar
+  mls:
+    # A licensed data feed approved by the MLS (RESO Web API through its vendor, IDX or VOW),
+    # issued to the brokerage. Never an agent's personal MLS login: sharing or automating a member
+    # login breaks MLS rules. The feed's token goes in the Vault under vault_key.
+    provider: null                 # e.g. bridge | trestle | spark | mls_direct
+    feed_type: null                # idx | vow | broker_back_office
+    status: not_requested          # not_requested | requested | approved
+    approved_uses: []              # e.g. [buyer_matching, cma]. Scout uses the feed only for these
+    vault_key: MLS_FEED_TOKEN
 
 # ---------------------------------------------------------------------------
 # Sofia outreach (the old isaiah-agent prospecting loop, on the Workforce)

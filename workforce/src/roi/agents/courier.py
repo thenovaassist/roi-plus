@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..util import dumps, iso, new_id
 
-REAL_PROVIDERS = {"crm_note", "crm_task", "crm_assign"}
+REAL_PROVIDERS = {"crm_note", "crm_task", "crm_assign", "crm_appointment"}
 
 
 def execute(ctx, proposal_id, agent, capability, contact_id, payload):
@@ -95,6 +95,12 @@ def _call_crm(ctx, capability, contact_id, payload):
         r = ctx.crm.add_note(c["crm_id"], payload.get("subject", "ROI"), payload["body"])
     elif capability == "crm_task":
         r = ctx.crm.add_task(c["crm_id"], payload["name"], payload["due"], user)
+    elif capability == "crm_appointment":
+        r = ctx.crm.create_appointment(c["crm_id"], payload["title"], payload["start"], payload["end"],
+                                       payload["user_ids"], invite_client=bool(payload.get("invite_client")),
+                                       send_invitation=bool(payload.get("send_invitation")),
+                                       type_id=payload.get("type_id"), description=payload.get("description", ""),
+                                       location=payload.get("location", ""))
     else:
         r = ctx.crm.assign(c["crm_id"], user)
     return f"{ctx.crm.provider}:{r or '?'}"

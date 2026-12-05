@@ -73,6 +73,99 @@ def state_flow():
     label(d, 0, 6, "A provider timeout becomes outcome_unknown and is reconciled before any retry.", 8.6, MUTED)
     return d
 
+
+small = ParagraphStyle("sm8", fontName="Helvetica", fontSize=8, leading=9.6, textColor=INK)
+smallb = ParagraphStyle("sm8b", fontName="Helvetica-Bold", fontSize=8, leading=9.6, textColor=INK)
+def c8(t, b=False): return Paragraph(t, smallb if b else small)
+
+ROSTER = [
+ ("HQ","Roy","Onboards a team, writes its policy and roster","Code exists, merge with app onboarding","Partly built"),
+ ("HQ","Vault","Encrypted keys per team, access log","Code exists, move to Supabase","Partly built"),
+ ("Executive","Maestro","Takes events, assigns work, runs timers","Many workers at once","Built"),
+ ("Control","Guardian","Allow, hold or block every outside action","Consent, hours, caps, opt-outs, bookings","Built"),
+ ("Control","Courier","Sends approved actions, logs to the CRM","Twilio + CRM; receipts table next","Built"),
+ ("Front desk","Jarvis","Each person's assistant, 42 actions","Writes must go through Guardian","In the app"),
+ ("Data","Atlas","CRM sync, identity, dedupe","FUB through the CRM connector","Built"),
+ ("Data","Nova","Intent, criteria, HOT / WARM / NURTURE","","Built"),
+ ("Data","Census","Maps the CRM's data and researches the CRM itself; writes every agent's route","New this week","Built"),
+ ("Sales","Sofia","Client texts on the NEPQ brain, outreach","Recorded only until broker sign-off","Built"),
+ ("Sales","Scout","Listing matches, CMA comps","Needs an approved MLS feed","Partly built"),
+ ("Sales","Pulse","Long-term nurture timing","","Built"),
+ ("Sales","Booker","Appointments and showings","Books through the CRM by Census's route","Built"),
+ ("Sales","Baton","HOT lead to an agent, rotation","First to go live","Built"),
+ ("Prospecting","Ranger","Area scans, skip trace, seller lists","In the Nova prospecting app","Partly built"),
+ ("Prospecting","Dialer","Power-dial queue, NEPQ call scripts","In ROI Prospect","Partly built"),
+ ("Transactions","Anchor","Deals, milestones, deadlines","Needs deadline timers","In the app"),
+ ("Transactions","Quill","TREC contract drafts, a person reviews","Later, with Jarvis voice","In the app"),
+ ("Coaching","Compass","Roleplay practice, NEPQ scoring","","In the app"),
+ ("Social","Prism","Weekly content plan","","Plan only"),
+ ("Social","Lens","Instagram desk","Official API only","Plan only"),
+ ("Social","Loop","TikTok desk","Official API only","Plan only"),
+ ("Social","Commons","Facebook desk","Official API only","Plan only"),
+ ("Social","Studio","YouTube desk","Official API only","Plan only"),
+ ("Social","Radar","Finds leads nobody answered in any inbox","","Plan only"),
+ ("Social","Critic","Fair-housing and quality review of posts and ads","Port from marketing repo","Partly built"),
+ ("Ads","Apex","Campaign plan and budget","Needs platform approvals","New"),
+ ("Ads","Forge","Ad creative, EN and ES variants","","New"),
+ ("Ads","Beacon","Meta ad desk (HOUSING category)","","New"),
+ ("Ads","Signal","Google ad desk, Local Services","","New"),
+ ("Ads","Tempo","TikTok ad desk","","New"),
+ ("Ads","Ledger","Spend pacing, cost per closing","","New"),
+ ("Analytics","Insight","Reports, leaderboard, Pace Setter","7:00 report, 6:00 summary","Built"),
+]
+STATUS_COLOR = {"Built": GOOD, "Partly built": WARN, "In the app": ACCENT, "Plan only": MUTED, "New": MUTED}
+
+def roster_table():
+    rows = [[c8("Department",True), c8("Agent",True), c8("Job",True), c8("Status",True), c8("Note",True)]]
+    for d, a, j, note, st in ROSTER:
+        rows.append([c8(d), c8(a,True), c8(j), Paragraph(f'<font color="{STATUS_COLOR[st].hexval()}"><b>{st}</b></font>', small), c8(note)])
+    t = Table(rows, colWidths=[1.0*inch, 0.8*inch, 3.75*inch, 0.95*inch, 3.3*inch], repeatRows=1)
+    t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),NIGHT),("LINEBELOW",(0,0),(-1,-1),0.3,RULE),
+        ("VALIGN",(0,0),(-1,-1),"TOP"),("TOPPADDING",(0,0),(-1,-1),1.6),("BOTTOMPADDING",(0,0),(-1,-1),1.6),
+        ("LEFTPADDING",(0,0),(-1,-1),4)]))
+    return t
+
+BOTTLENECKS = [
+ ("1","People approving drafts","Most FUB leads have no recorded consent, so Sofia drafts for agents; shadow mode waits on people.","Approve templates once, approve in batches in the Command Center, add a consent box to every lead form now."),
+ ("2","Twilio texting registration","Each team needs A2P 10DLC; approval takes weeks and sets how fast a team can text.","Start Lightbourn's now; make it step one of onboarding."),
+ ("3","CRM API limits","FUB allows 250 requests per 10 seconds per key (125 without a system key); Atlas polls for replies.","Register ROI as a FUB system for webhooks and the higher limit; FUB client now waits out 429s; Census scans overnight."),
+ ("4","AI calls","Slowest and costliest step; a busy team can hit its daily cap.","HOT leads in their own lane, nightly scoring in batch, cheaper model for scoring."),
+ ("5","One scheduler for every team","Census, Atlas, Maestro, outreach and Insight run back to back.","Split the schedule by team; add a worker when the oldest job waits over 60 seconds."),
+ ("6","Database connections","Each worker holds Supabase connections.","Use Supabase's connection pooler before about 10 workers."),
+ ("7","Data access you don't control","MLS feed, Google Calendar, PropStream rights, Meta / Google / TikTok ad approvals.","Apply for all of them now; Census shows each one as a gap until it's in."),
+ ("8","Build bandwidth","12 of 33 agents are plans or brand new (Social and Ads).","Internal first, then client texts, then anything that spends money."),
+]
+
+def bottleneck_table():
+    rows = [[c8("#",True), c8("Bottleneck",True), c8("Why it chokes",True), c8("Fix",True)]]
+    for n, a, b, c in BOTTLENECKS:
+        rows.append([c8(n,True), c8(a,True), c8(b), c8(c)])
+    t = Table(rows, colWidths=[0.25*inch, 1.6*inch, 3.7*inch, 4.25*inch])
+    t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),NIGHT),("LINEBELOW",(0,0),(-1,-1),0.3,RULE),
+        ("VALIGN",(0,0),(-1,-1),"TOP"),("TOPPADDING",(0,0),(-1,-1),2.5),("BOTTOMPADDING",(0,0),(-1,-1),2.5),
+        ("LEFTPADDING",(0,0),(-1,-1),4)]))
+    return t
+
+ROUTES = [
+ ("Book an appointment","In FUB, with the agent invited","Lands on the agent's synced Google or Outlook calendar. The client isn't invited, so FUB sends no reminder texts."),
+ ("Check availability","Agent confirms","FUB's API sees only appointments made in FUB, not synced Google events. Booker suggests two times; the agent confirms. Connect Google Calendar to skip this."),
+ ("Send a text","Twilio","FUB's API can log a text but can't send one. Every text is logged back to FUB."),
+ ("Notes, tasks, assignments","FUB","Needs a Broker or Admin key. An Agent-level key sends these to people."),
+ ("Hear about new leads","Polling, until webhooks","Webhooks need ROI registered as a FUB system; that also doubles the rate limit."),
+ ("Listings and comps","Off until an approved feed","A licensed MLS feed for the brokerage (RESO Web API, IDX or VOW), token in the Vault. Never an agent's MLS login."),
+]
+
+def routes_table():
+    rows = [[c8("Job",True), c8("Route on FUB today",True), c8("Why",True)]]
+    for a, b, c in ROUTES:
+        rows.append([c8(a,True), c8(b), c8(c)])
+    t = Table(rows, colWidths=[1.55*inch, 1.75*inch, 6.5*inch])
+    t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),ACCENT_BG),("LINEBELOW",(0,0),(-1,-1),0.3,RULE),
+        ("VALIGN",(0,0),(-1,-1),"TOP"),("TOPPADDING",(0,0),(-1,-1),2.5),("BOTTOMPADDING",(0,0),(-1,-1),2.5),
+        ("LEFTPADDING",(0,0),(-1,-1),4)]))
+    return t
+
+
 def build(path):
     doc = BaseDocTemplate(path, pagesize=landscape(letter), leftMargin=0.6*inch, rightMargin=0.6*inch,
                           topMargin=0.55*inch, bottomMargin=0.65*inch, title="ROI Systems Department Map", author="ROI")
@@ -97,6 +190,19 @@ def build(path):
           Paragraph("Departments decide what to work. Shared agents do the work. Guardian and the Dispatcher are the only way out. "
                     "Grey names show what each brief agent is called in today's code.", ss["lead"]),
           Fig(dept_web()), PageBreak()]
+    s += [Paragraph("The roster: 33 agents in 12 departments", ss["h1"]),
+          Paragraph("17 are built or exist as code, 4 live inside the app, 12 are plans or brand new (Social and Ads). "
+                    "Census joined Data this week, so the roster is 33. Most run one per team; Jarvis runs one per person.",
+                    ss["lead"]),
+          roster_table(), PageBreak()]
+    s += [Paragraph("Where it will bottleneck, in the order you'll hit them", ss["h1"]),
+          bottleneck_table(), Spacer(1, 10),
+          Paragraph("Census, the CRM researcher: how agents find their way on each CRM", ss["h2"]),
+          Paragraph("Before any agent works, Census learns the CRM: what its API can do (researched once per CRM), what this "
+                    "team's key may do (one read per feature, never a write), and what the team connected at onboarding. "
+                    "It writes a route for every job. Agents follow the route, so a BoldTrail or Lofty team gets the same agents.",
+                    ss["body"]), Spacer(1, 4),
+          routes_table(), PageBreak()]
     plays = [[cell("Playbook",True),cell("Decision",True),cell("Pilot scope",True)],
       [cell("Expired",True),cell("Confirm it expired, check for a relist or active representation, check channel eligibility. Offer a pricing or marketing review."),cell("Full synthetic workflow")],
       [cell("Withdrawn",True),cell("Can be temporary. Hold until status and representation are verified."),cell("Config stub")],
@@ -118,6 +224,7 @@ def build(path):
       [cell("Orchestrator"),cell("Maestro + worker pool"),cell("Per-contact locks already stop competing jobs")],
       [cell("Dispatcher"),cell("Courier"),cell("Needs receipts table and reconcile-before-retry")],
       [cell("Pipeline Hunter"),cell("Census + Outreach"),cell("Ranking never grants permission")],
+      [cell("(CRM research)"),cell("Census"),cell("Writes each agent's route per CRM")],
       [cell("Echo"),cell("Sofia's drafting"),cell("Echo is also your separate product; pick one name")],
       [cell("Closer"),cell("Booker"),cell("Agent confirms showing access and booking")],
       [cell("Pace Setter"),cell("Insight"),cell("Track booked, held, closed separately")]]

@@ -1,0 +1,51 @@
+# What Census knows about Follow Up Boss before it touches a team's account.
+# Researched from the FUB API docs. Census then probes the team's own key (reads only) and writes the
+# team's CRM profile: which of these the key may actually do, and which route each agent takes.
+provider: fub
+name: Follow Up Boss
+docs: https://docs.followupboss.com/reference
+researched: "2026-12-04"
+status: researched
+
+rate_limits:                    # sliding window; numbers from FUB's rate-limiting page
+  window_seconds: 10
+  global: 250                   # with a valid X-System-Key (ROI registered as a FUB system)
+  global_without_system_key: 125
+  events_get: 20
+  people_put: 25
+  notes: 10
+  on_429: "Honor Retry-After. A 429 can arrive even when X-RateLimit-Remaining shows requests left."
+  raise_limits: "Email api@followupboss.com with the use case."
+
+# api: whether the API offers it at all. probe: the cheap read Census uses to test the team's key.
+# write: true means Census can't test it without writing, so it relies on the key's role instead.
+capabilities:
+  read_people:       {api: true, probe: people}
+  read_lists:        {api: true, probe: smart_lists}
+  read_ponds:        {api: true, probe: ponds}
+  read_pipelines:    {api: true, probe: pipelines}
+  read_users:        {api: true, probe: users}
+  read_calls_texts:  {api: true, probe: text_messages}
+  read_custom_fields: {api: true, probe: custom_fields}
+  read_appointment_types: {api: true, probe: appointment_types}
+  read_appointments:
+    api: true
+    probe: appointments
+    partial: true
+    note: "Returns only appointments created in FUB. Events synced in from Google or Outlook are not visible, so FUB alone can't say when an agent is free."
+  book_appointment:
+    api: true
+    write: true
+    note: "POST /appointments. It reaches the agent's Google or Outlook calendar only when that agent (a FUB user with a synced calendar) is an invitee. sendInvitation defaults to false. If the team has appointment reminders on, FUB may text the client, so the client is not added as an invitee unless policy says so. Test the invitees format on the first live booking."
+  create_task:       {api: true, write: true}
+  add_note:          {api: true, write: true, note: "Notes have their own limit of 10 per 10 seconds."}
+  assign:            {api: true, write: true}
+  log_text:          {api: true, write: true, note: "Records a text on the timeline. It does not send it."}
+  send_text:         {api: false, note: "FUB's API can't send texts. ROI sends through Twilio and logs the text back to FUB."}
+  webhooks:
+    api: true
+    probe: webhooks
+    note: "Needs ROI registered as a FUB system (X-System and X-System-Key). Without it, Atlas polls."
+
+# FUB roles whose key can make the writes above for the whole team. The ROI Assistant user should be one.
+write_roles: [Broker, Admin, Owner]

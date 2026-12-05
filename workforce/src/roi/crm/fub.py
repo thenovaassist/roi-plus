@@ -109,6 +109,39 @@ class FUBAdapter(CRM):
         total = (data.get("_metadata") or {}).get("total")
         return int(total) if total is not None else None
 
+    # ---- calendar and discovery ----
+    def appointments(self, user_id=None, start=None, end=None):
+        out = []
+        for a in self._call(self.c.appointments, user_id, start, end):
+            inv = a.get("invitees") or []
+            out.append({"id": _s(a.get("id")), "title": a.get("title"), "start": a.get("start"), "end": a.get("end"),
+                        "user_ids": [_s(i.get("userId")) for i in inv if isinstance(i, dict) and i.get("userId")],
+                        "person_ids": [_s(i.get("personId")) for i in inv if isinstance(i, dict) and i.get("personId")]})
+        return out
+
+    def appointment_types(self):
+        return [{"id": _s(t.get("id")), "name": t.get("name")} for t in self._call(self.c.appointment_types)]
+
+    def custom_fields(self):
+        return [{"id": _s(f.get("id")), "name": f.get("name"), "label": f.get("label"), "type": f.get("type")}
+                for f in self._call(self.c.custom_fields)]
+
+    def webhooks(self):
+        return [{"id": _s(w.get("id")), "event": w.get("event"), "url": w.get("url")} for w in self._call(self.c.webhooks)]
+
+    PROBES = {
+        "people": lambda s: s.people(limit=1),
+        "smart_lists": lambda s: s.lists(),
+        "ponds": lambda s: s.ponds(),
+        "pipelines": lambda s: s.pipelines(),
+        "users": lambda s: s.users(),
+        "text_messages": lambda s: s._call(s.c._req, "GET", "/textMessages", {"limit": 1}),
+        "custom_fields": lambda s: s.custom_fields(),
+        "appointment_types": lambda s: s.appointment_types(),
+        "appointments": lambda s: s._call(s.c.appointments, None, None, None, 1),
+        "webhooks": lambda s: s.webhooks(),
+    }
+
     # ---- writes ----
     def add_note(self, crm_id, subject, body):
         return _s(self._call(self.c.add_note, crm_id, subject, body).get("id"))
@@ -121,6 +154,16 @@ class FUBAdapter(CRM):
 
     def log_text(self, crm_id, body, to_number, from_number, incoming=False):
         return _s(self._call(self.c.log_text, crm_id, body, to_number, from_number, incoming).get("id"))
+
+    def create_appointment(self, crm_id, title, start, end, user_ids, invite_client=False, send_invitation=False,
+                           type_id=None, description="", location=""):
+        # The agent must be an invitee: that is what puts it on their synced Google or Outlook calendar.
+        invitees = [{"userId": int(u) if str(u).isdigit() else u} for u in user_ids]
+        if invite_client:  # off by default: FUB reminders could text the client
+            invitees.append({"personId": int(crm_id) if str(crm_id).isdigit() else crm_id})
+        r = self._call(self.c.create_appointment, title, start, end, invitees, description, location, type_id,
+                       send_invitation)
+        return _s(r.get("id"))
 
     def person_link(self, crm_id):
         return f"{self.app}/2/people/view/{crm_id}"

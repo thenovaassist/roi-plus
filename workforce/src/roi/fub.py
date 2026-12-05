@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import base64
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -16,11 +18,15 @@ BASE = "https://api.followupboss.com/v1"
 
 
 class FUBError(Exception):
-    pass
+    def __init__(self, msg, status: int | None = None):
+        super().__init__(msg)
+        self.status = status
 
 
 class FUB:
-    def __init__(self, api_key: str, system: str | None = None, system_key: str | None = None, base: str = BASE):
+    def __init__(self, api_key: str, system: str | None = None, system_key: str | None = None, base: str = BASE,
+                 max_wait_seconds: float = 30, retries: int = 2, sleep=time.sleep):
+        self.max_wait, self.retries, self.sleep = max_wait_seconds, retries, sleep
         if not api_key:
             raise FUBError("No FUB API key. Run: roi vault set FUB_API_KEY")
         self.base = base
@@ -35,13 +41,24 @@ class FUB:
     def _req(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
         url = self.base + path + ("?" + urllib.parse.urlencode(params) if params else "")
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, method=method, headers=self.headers)
-        try:
-            with urllib.request.urlopen(req, timeout=30) as r:
-                raw = r.read()
-                return json.loads(raw) if raw else {}
-        except urllib.error.HTTPError as e:
-            raise FUBError(f"{method} {path} -> {e.code}: {e.read()[:300]!r}")
+        for attempt in range(self.retries + 1):
+            req = urllib.request.Request(url, data=data, method=method, headers=self.headers)
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    raw = r.read()
+                    return json.loads(raw) if raw else {}
+            except urllib.error.HTTPError as e:
+                # FUB rate limits on a sliding 10 s window. A 429 means the request was NOT processed,
+                # so waiting Retry-After and sending it again can't double a write.
+                if e.code == 429 and attempt < self.retries:
+                    try:
+                        wait = float(e.headers.get("Retry-After") or 10)
+                    except ValueError:
+                        wait = 10.0
+                    if wait <= self.max_wait:
+                        self.sleep(wait)
+                        continue
+                raise FUBError(f"{method} {path} -> {e.code}: {e.read()[:300]!r}", e.code)
 
     # ---- read ----
     def me(self):
@@ -65,7 +82,33 @@ class FUB:
     def calls(self, person_id, limit: int = 25):
         return self._req("GET", "/calls", {"personId": person_id, "limit": limit}).get("calls", [])
 
+    def appointments(self, user_id=None, start=None, end=None, limit: int = 100):
+        params = {"limit": limit}
+        if user_id:
+            params["userId"] = user_id
+        if start and end:
+            params.update(start=start, end=end)
+        return self._req("GET", "/appointments", params).get("appointments", [])
+
+    def appointment_types(self):
+        return self._req("GET", "/appointmentTypes", {"limit": 100}).get("appointmenttypes", [])
+
+    def custom_fields(self):
+        return self._req("GET", "/customFields", {"limit": 100}).get("customfields", [])
+
+    def webhooks(self):
+        return self._req("GET", "/webhooks", {"limit": 10}).get("webhooks", [])
+
     # ---- write (Courier only) ----
+    def create_appointment(self, title: str, start: str, end: str, invitees: list, description: str = "",
+                           location: str = "", type_id=None, send_invitation: bool = False):
+        b = {"title": title, "start": start, "end": end, "description": description, "location": location,
+             # FUB's spec types invitees as a JSON string; test this on the first live booking.
+             "invitees": json.dumps(invitees)}
+        if type_id:
+            b["typeId"] = type_id
+        return self._req("POST", "/appointments?sendInvitation=" + ("true" if send_invitation else "false"), body=b)
+
     def add_note(self, person_id, subject: str, body: str):
         return self._req("POST", "/notes", body={"personId": person_id, "subject": subject, "body": body})
 

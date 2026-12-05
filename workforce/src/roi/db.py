@@ -80,6 +80,9 @@ CREATE TABLE IF NOT EXISTS outreach_runs (
 CREATE TABLE IF NOT EXISTS crm_map (
   id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, generated_at TEXT, data TEXT, summary TEXT
 );
+CREATE TABLE IF NOT EXISTS crm_profile (
+  id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, generated_at TEXT, crm TEXT, data TEXT, summary TEXT
+);
 CREATE TABLE IF NOT EXISTS usage (
   id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,
   agent TEXT, tier TEXT, model TEXT, input_tokens INTEGER DEFAULT 0, output_tokens INTEGER DEFAULT 0,

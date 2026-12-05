@@ -10,7 +10,7 @@ CAPS = {
     "sofia": {"client_message"},
     "pulse": {"client_message"},
     "baton": {"agent_alert", "crm_note", "crm_task", "crm_assign"},
-    "booker": {"calendar_hold"},
+    "booker": {"calendar_hold", "crm_appointment"},
     "nova": {"crm_note"},
     "insight": {"agent_alert"},
     "maestro": set(),
@@ -83,6 +83,17 @@ def _hard_denies(ctx, agent, capability, contact, payload) -> list[str]:
                 r.append("LIVE_GATE_AI_DISCLOSURE_UNSET")
             if not p.get("consent.broker_name"):
                 r.append("LIVE_GATE_BROKER_NAME_UNSET")  # TREC: the broker's name goes in client texts
+
+    if capability == "crm_appointment":
+        # A CRM can contact the client on its own (FUB's invitation emails and reminder texts).
+        if payload.get("send_invitation") and not p.get("booker.crm_send_invitation"):
+            r.append("CRM_INVITATION_WOULD_CONTACT_CLIENT")
+        if payload.get("invite_client") and not p.get("booker.crm_invite_client"):
+            r.append("CRM_CLIENT_INVITE_NOT_ALLOWED")
+        if not payload.get("user_ids"):
+            r.append("NO_AGENT_ON_APPOINTMENT")
+        if not payload.get("agent_confirmed") and payload.get("availability") == "agent_confirm":
+            r.append("TIME_NOT_CONFIRMED_BY_AGENT")
 
     if capability == "agent_alert" and not payload.get("critical"):
         if not in_window(now, p.tz, p.get("contact_hours.agent_alerts")):

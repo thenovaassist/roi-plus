@@ -340,7 +340,14 @@ def due(ctx) -> bool:
 
 
 def tick(ctx):
-    """Scheduler hook: map a new team first, then refresh weekly."""
+    """Scheduler hook: research the CRM itself first (what the key can do, each agent's route), then map
+    its data. Both run for a new team before anything else, then refresh weekly."""
+    from . import census_research
+    if ctx.policy.get("census.auto", True) and census_research.due(ctx):
+        try:
+            census_research.research(ctx)
+        except Exception as e:
+            ctx.say("census", f"CRM research failed: {e}")
     if ctx.crm and ctx.policy.get("census.auto", True) and due(ctx):
         try:
             run(ctx)

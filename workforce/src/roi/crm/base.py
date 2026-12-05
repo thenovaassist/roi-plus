@@ -10,6 +10,7 @@ List:    {"id", "name"}
 Pond:    {"id", "name"}
 Stage:   {"id", "name"}
 Pipeline:{"id", "name", "stages": [{"id", "name"}]}
+Appointment: {"id", "title", "start", "end", "user_ids": [str], "person_ids": [str]}
 Counts are ints, or None when the CRM can't say without paging the whole set.
 Writes return the CRM's id for what was created, as a string.
 """
@@ -66,12 +67,39 @@ class CRM:
     def segment_count(self, kind: str, key: str) -> int | None: raise CRMNotSupported("segment_count")
     def deal_count(self, pipeline_id: str, stage_id: str | None = None) -> int | None: raise CRMNotSupported("deal_count")
 
+    # ---- calendar and discovery (Census researches these) ----
+    def appointments(self, user_id: str | None = None, start: str | None = None, end: str | None = None) -> list[dict]:
+        raise CRMNotSupported("appointments")
+    def appointment_types(self) -> list[dict]: raise CRMNotSupported("appointment_types")
+    def custom_fields(self) -> list[dict]: raise CRMNotSupported("custom_fields")
+    def webhooks(self) -> list[dict]: raise CRMNotSupported("webhooks")
+
+    def probe(self, name: str) -> dict:
+        """Try one cheap READ for a capability with this team's key. Never writes.
+        Returns {"ok": True|False|None, "detail": str}; None means the adapter has no probe for it."""
+        fn = self.PROBES.get(name)
+        if not fn:
+            return {"ok": None, "detail": "no probe"}
+        try:
+            fn(self)
+            return {"ok": True, "detail": "read ok"}
+        except CRMNotSupported as e:
+            return {"ok": False, "detail": f"adapter has no {e}"}
+        except CRMError as e:
+            return {"ok": False, "detail": str(e)[:200]}
+
+    PROBES: dict = {}
+
     # ---- writes (Courier only) ----
     def add_note(self, crm_id: str, subject: str, body: str) -> str: raise CRMNotSupported("add_note")
     def add_task(self, crm_id: str, name: str, due_iso: str, user_id: str | None = None) -> str: raise CRMNotSupported("add_task")
     def assign(self, crm_id: str, user_id: str) -> str: raise CRMNotSupported("assign")
     def log_text(self, crm_id: str, body: str, to_number: str, from_number: str, incoming: bool = False) -> str:
         raise CRMNotSupported("log_text")
+    def create_appointment(self, crm_id: str, title: str, start: str, end: str, user_ids: list[str],
+                           invite_client: bool = False, send_invitation: bool = False, type_id: str | None = None,
+                           description: str = "", location: str = "") -> str:
+        raise CRMNotSupported("create_appointment")
 
     def person_link(self, crm_id: str) -> str | None:
         return None

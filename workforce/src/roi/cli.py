@@ -8,6 +8,8 @@
   roi crm pull --limit 25            read recent CRM people into ROI (shadow, no writes)
   roi census run                     map the CRM: lists, ponds, stages, pipelines, labels, top opportunities
   roi census show                    the latest CRM map
+  roi census research                learn the CRM itself: what the key can do, and each agent's route
+  roi census routes                  the latest CRM profile and routes
   roi census approve --campaign NAME --by NAME   (or --all) let Sofia work a campaign Census recommended
   roi outreach lists                 the CRM's lists (smart lists), with ids for outreach.campaigns
   roi outreach run --campaign NAME   one Sofia outreach pass now, then its summary
@@ -79,7 +81,7 @@ def main(argv=None):
     v = sp.add_parser("vault"); v.add_argument("action", choices=["set", "list", "revoke", "log"]); v.add_argument("name", nargs="?")
     for name in ("crm", "fub"):
         f = sp.add_parser(name); f.add_argument("action", choices=["whoami", "pull"]); f.add_argument("--limit", type=int, default=25)
-    ce = sp.add_parser("census"); ce.add_argument("action", choices=["run", "show", "approve"])
+    ce = sp.add_parser("census"); ce.add_argument("action", choices=["run", "show", "approve", "research", "routes"])
     ce.add_argument("--campaign"); ce.add_argument("--all", action="store_true"); ce.add_argument("--by", default="")
     ce.add_argument("--sample", type=int)
     o = sp.add_parser("outreach"); o.add_argument("action", choices=["lists", "run", "report"])
@@ -201,7 +203,12 @@ def main(argv=None):
 
     if args.cmd == "census":
         from .agents import census
-        ctx = _ctx(args.tenant, with_crm=args.action == "run")
+        ctx = _ctx(args.tenant, with_crm=args.action in ("run", "research"))
+        if args.action in ("research", "routes"):
+            from .agents import census_research as cr
+            prof = cr.research(ctx) if args.action == "research" else cr.latest(ctx)
+            print(cr.render(prof) if prof else "No CRM profile yet. Run: roi census research")
+            return
         if args.action == "run":
             m = census.run(ctx, args.sample)
             text = census.render(m)
