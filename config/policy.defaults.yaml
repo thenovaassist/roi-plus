@@ -40,9 +40,8 @@ client_care:
 # 2. Contact hours and frequency caps (BROKER_CONFIRM)
 # ---------------------------------------------------------------------------
 contact_hours:
-  proactive_outreach:              # first touches, nurture, reactivation
-    mon_sat: ["09:00", "20:00"]
-    sun: ["12:00", "20:00"]
+  proactive_outreach:              # first touches, nurture, reactivation, outreach (TCPA quiet hours are 9 p.m. to 8 a.m.)
+    daily: ["08:00", "20:00"]
   replies_to_client_initiated:     # client wrote first in the last 24h
     daily: ["08:00", "21:00"]
   agent_alerts:                    # Baton alerts to team members
@@ -329,6 +328,7 @@ social:
 # ---------------------------------------------------------------------------
 insight:
   daily_ops_report: "07:00"
+  report_to: []                      # roster ids that get the morning report by text, e.g. [isaiah, isacc]
   daily_social_report: "07:15"
   weekly_leaderboard: "Monday 08:00"
   week_definition: "Monday 00:00 to Sunday 23:59"
@@ -383,8 +383,8 @@ census:
   sample_per_segment: 50           # people sampled per list/pond/stage to measure it
   top_opportunities: 5
   max_daily_budget: 80             # cap for the outreach campaigns Census proposes
-  seller_window: ["09:00", "12:00"]
-  default_window: ["14:00", "17:00"]
+  seller_window: ["08:00", "20:00"]  # campaigns run all day; batches and daily budgets spread the texts out
+  default_window: ["08:00", "20:00"]
 
 # ---------------------------------------------------------------------------
 # Sofia outreach (the old isaiah-agent prospecting loop, on the Workforce)

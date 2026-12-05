@@ -1,3 +1,4 @@
+import json
 """Census maps the CRM before anyone reaches out; outreach works from its map."""
 from datetime import timedelta
 
@@ -126,3 +127,18 @@ def test_deals_underway_are_never_prospected(s):
     s.ctx.policy.data["outreach"]["campaigns"] = [{"name": "Hot", "crm_list_id": "17", "kind": "seller", "daily_budget": 9}]
     run = outreach.run_campaign(s.ctx, "Hot")
     assert run["counts"]["texted"] == 0 and run["counts"]["skipped"] == {"stage_not_for_outreach": 3}
+
+
+def test_morning_report_goes_out_once_at_seven(s):
+    from roi.agents import insight
+    _crm(s)
+    census.run(s.ctx)
+    s.ctx.policy.data["insight"]["report_to"] = ["isaiah", "isacc"]
+    s.lead(first_name="Maria", phone="9155550101", source="Instagram", message="Can I see the house this weekend?")
+    assert insight.tick(s.ctx) is not None, "sim clock is 10:00, past 07:00: today's report goes out"
+    msgs = [json.loads(r["payload"]) for r in s.ctx.db.q("SELECT payload FROM proposals WHERE agent='insight'")]
+    assert [m["to"] for m in msgs] == ["isaiah", "isacc"]
+    t = msgs[0]["text"]
+    assert t.startswith("ROI morning report") and "1 new leads" in t and "1 hot handed off" in t
+    assert "Top opportunity: Sellers - 2024 CMAs" in t and "Health: 0 failed jobs" in t
+    assert insight.tick(s.ctx) is None, "once a day"

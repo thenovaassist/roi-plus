@@ -127,7 +127,9 @@ class Worker:
                         atlas.poll_replies(ctx)
                     maestro.tick(ctx)
                     from . import outreach
+                    from .agents import insight
                     outreach.tick(ctx)          # Sofia's outreach campaigns, inside their windows
+                    insight.tick(ctx)           # the morning report, once a day
                 except Exception as e:  # one team's bad data never stops the others
                     ctx.say("maestro", f"Timer run failed for {org}: {e}")
             if back:

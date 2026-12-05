@@ -32,12 +32,14 @@ baton:
   escalation_contacts:
   - isaiah
   - isacc
+insight:
+  report_to: [isaiah]    # morning report at 07:00
 outreach:
-  auto: false            # turn on once the ROI Outreach List exists in FUB and a day of shadow runs looks right
+  auto: true             # runs on its own once Census has mapped FUB and a campaign is approved (shadow until sign-off)
   report_to: [isaiah]
   campaigns:
   - name: ROI Outreach
     crm_list_name: ROI Outreach List
     kind: auto
-    window: ["09:00", "12:00"]
+    window: ["08:00", "20:00"]
     daily_budget: 60

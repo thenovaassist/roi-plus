@@ -269,6 +269,7 @@ def main(argv=None):
                 atlas.poll_replies(ctx)
             maestro.tick(ctx)
             outreach.tick(ctx)
+            insight.tick(ctx)
             maestro.process(ctx)
             courier.drain(ctx)
             _print_log(ctx, mark)
