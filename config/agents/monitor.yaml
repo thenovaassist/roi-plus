@@ -1,0 +1,6 @@
+agent: monitor
+model_default: T2
+model_escalation: T1
+budgets:
+  daily_usd: 1.00
+active_prompt_version: monitor@v1

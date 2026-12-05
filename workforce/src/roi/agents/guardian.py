@@ -63,6 +63,8 @@ def _hard_denies(ctx, agent, capability, contact, payload) -> list[str]:
             r.append("NO_SMS_CONSENT")
         if channel == "sms" and not contact["phone"]:
             r.append("NO_PHONE")
+        from . import compliance
+        r += compliance.deterministic(ctx, contact, payload)
         # contact hours: replies to a client message in the last 24h use the reply window
         li = parse(contact["last_inbound_at"])
         replying = li and minutes_between(li, now) <= 24 * 60
@@ -131,6 +133,9 @@ def has_consent(ctx, contact) -> bool:
                   inquiry_window (needs the attorney's written OK): also a lead who inquired with the team inside
                   consent.inquiry_days, or a past client inside consent.past_client_days of the last activity."""
     if contact["consent_sms"]:
+        return True
+    from .compliance import consent_on_file
+    if consent_on_file(ctx, contact):   # the consent table: source, date, scope
         return True
     p, now = ctx.policy, ctx.now
     if p.get("consent.mode", "recorded") != "inquiry_window":
@@ -212,25 +217,42 @@ def preflight(ctx, contact_id, kind="cadence") -> list[str]:
     return _hard_denies(ctx, "sofia", "client_message", ctx.db.contact(contact_id), {"kind": kind, "channel": "sms"})
 
 
-def decide(ctx, agent, capability, contact_id, payload):
+def decide(ctx, agent, capability, contact_id, payload, proposal_id=None):
     contact = ctx.db.contact(contact_id) if contact_id else None
+    decision, reasons, hint = _decide(ctx, agent, capability, contact, payload)
+    if capability in CLIENT_CAPS:  # every lead-message decision is logged by the compliance gate, PASS or BLOCK
+        from . import compliance
+        compliance.log(ctx, contact_id, proposal_id, "PASS" if decision == "ALLOW" else "BLOCK", reasons, hint,
+                       payload.get("text"))
+    return decision, reasons
+
+
+def _decide(ctx, agent, capability, contact, payload):
     hard = _hard_denies(ctx, agent, capability, contact, payload)
     if hard:
-        return "DENY", hard
+        return "DENY", hard, None
     if capability in CLIENT_CAPS:
         rev = content_review(ctx, payload.get("text", ""), payload.get("kind")) + disclosure_review(ctx, payload)
         if rev:
-            return "REVIEW", rev
+            return "REVIEW", rev, None
+        from . import compliance
+        mr = compliance.model_review(ctx, contact, payload)
+        if mr and str(mr.get("decision", "")).upper() == "BLOCK":
+            return "REVIEW", ["COMPLIANCE_REVIEW_BLOCK"] + [str(x)[:80] for x in (mr.get("reasons") or [])][:3], mr.get("fix_hint")
         if ctx.policy.mode == "draft_only":
-            return "REVIEW", ["DRAFT_ONLY_MODE"]
+            return "REVIEW", ["DRAFT_ONLY_MODE"], None
         if ctx.policy.get("consent.ai_disclosure") == "human_approved_only":
-            return "REVIEW", ["HUMAN_APPROVAL_REQUIRED"]
-    return "ALLOW", []
+            return "REVIEW", ["HUMAN_APPROVAL_REQUIRED"], None
+    return "ALLOW", [], None
 
 
 def suppress(ctx, contact_id, reason: str):
     """Opt-out: suppression takes effect immediately and every queued item for the contact is cancelled."""
     ctx.db.update_contact(contact_id, suppressed=1)
+    c = ctx.db.contact(contact_id)
+    if c and c["phone"]:  # suppressed for every team, not just this one
+        from .compliance import suppress_number
+        suppress_number(ctx, c["phone"], "opt_out" if "opt" in reason.lower() or "stop" in reason.lower() else reason)
     ctx.db.x("UPDATE events SET status='cancelled' WHERE contact_id=? AND status='pending'", (contact_id,))
     ctx.db.x("UPDATE handoffs SET state='closed', disposition='do_not_contact' WHERE contact_id=? AND state NOT IN ('closed')",
              (contact_id,))

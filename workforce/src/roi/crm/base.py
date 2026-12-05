@@ -96,6 +96,9 @@ class CRM:
     def assign(self, crm_id: str, user_id: str) -> str: raise CRMNotSupported("assign")
     def log_text(self, crm_id: str, body: str, to_number: str, from_number: str, incoming: bool = False) -> str:
         raise CRMNotSupported("log_text")
+    def set_custom_field(self, crm_id: str, field: str, value) -> str: raise CRMNotSupported("set_custom_field")
+    def add_tag(self, crm_id: str, tag: str) -> str: raise CRMNotSupported("add_tag")
+    def remove_tag(self, crm_id: str, tag: str) -> str: raise CRMNotSupported("remove_tag")
     def create_appointment(self, crm_id: str, title: str, start: str, end: str, user_ids: list[str],
                            invite_client: bool = False, send_invitation: bool = False, type_id: str | None = None,
                            description: str = "", location: str = "") -> str:

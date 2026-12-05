@@ -44,6 +44,7 @@ def _metered(s, cap=10):
     s.ctx.llm = LLM("test-key", s.ctx.policy.get("model_routing.models"), transport=api)
     s.ctx.__post_init__()
     s.ctx.policy.data["maestro"]["daily_model_budget_usd"] = cap
+    s.ctx.policy.data["agents"]["sofia"]["budgets"]["daily_usd"] = 1000  # these tests are about the team cap
     return api
 
 

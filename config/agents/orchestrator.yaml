@@ -1,0 +1,7 @@
+agent: orchestrator
+model_default: T1
+model_escalation: null
+model_fallback: T1_fallback
+budgets:
+  daily_usd: 3.00
+active_prompt_version: orchestrator@v1

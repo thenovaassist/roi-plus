@@ -41,6 +41,16 @@ class Policy:
             roster = yaml.safe_load(open(tdir / "roster.yaml"))
         elif (config_dir() / "roster.example.yaml").exists():
             roster = yaml.safe_load(open(config_dir() / "roster.example.yaml"))
+        # Model routing and per-agent configs live in their own files (config/routing.yaml, config/agents/*.yaml)
+        # and load under policy["routing"] and policy["agents"]; a team's policy.yaml can still override them.
+        rf = config_dir() / "routing.yaml"
+        if rf.exists():
+            base.setdefault("routing", yaml.safe_load(open(rf)) or {})
+        ad = config_dir() / "agents"
+        if ad.is_dir():
+            agents = base.setdefault("agents", {})
+            for f in sorted(ad.glob("*.yaml")):
+                agents.setdefault(f.stem, yaml.safe_load(open(f)) or {})
         data = deep_merge(base, override)
         data.setdefault("tenant", {})["id"] = tenant
         return cls(data, roster, tenant)

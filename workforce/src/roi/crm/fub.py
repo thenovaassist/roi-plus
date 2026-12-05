@@ -165,5 +165,19 @@ class FUBAdapter(CRM):
                        send_invitation)
         return _s(r.get("id"))
 
+    def set_custom_field(self, crm_id, field, value):
+        # FUB custom fields are set on the person, named with the "custom" prefix (e.g. customRoiNextText)
+        name = field if field.startswith("custom") else "custom" + field[:1].upper() + field[1:]
+        return _s(self._call(self.c._req, "PUT", f"/people/{crm_id}", None, {name: value}).get("id")) or str(crm_id)
+
+    def add_tag(self, crm_id, tag):
+        return _s(self._call(self.c._req, "PUT", f"/people/{crm_id}?mergeTags=true", None, {"tags": [tag]}).get("id")) or str(crm_id)
+
+    def remove_tag(self, crm_id, tag):
+        # FUB replaces the whole tag list on PUT without mergeTags, so send the list minus this tag
+        cur = self.person(crm_id).get("tags") or []
+        keep = [t for t in cur if t.lower() != tag.lower()]
+        return _s(self._call(self.c._req, "PUT", f"/people/{crm_id}", None, {"tags": keep}).get("id")) or str(crm_id)
+
     def person_link(self, crm_id):
         return f"{self.app}/2/people/view/{crm_id}"

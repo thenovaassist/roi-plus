@@ -82,7 +82,7 @@ def test_research_learns_fub_and_writes_routes(s):
     r = {k: v["via"] for k, v in prof["routes"].items()}
     assert r["book_appointment"] == "crm", "an admin key books in the CRM"
     assert r["check_availability"] == "agent_confirm", "FUB can't see synced Google events"
-    assert r["send_text"] == "twilio", "FUB's API can't send texts"
+    assert r["send_text"] == "twilio_branded", "FUB API cannot send texts"
     assert r["log_text"] == "crm" and r["create_task"] == "crm" and r["assign"] == "crm"
     assert r["new_lead_signal"] == "crm_polling", "no system key, no webhooks"
     assert r["listings"] == "none", "no approved MLS feed yet"

@@ -1,0 +1,6 @@
+agent: outreach
+model_default: T2
+model_escalation: T1
+budgets:
+  daily_usd: 8.00
+active_prompt_version: outreach@v1

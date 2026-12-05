@@ -252,6 +252,13 @@ courier:
   live_capabilities: []            # e.g. [agent_alert] for Baton live, later [client_message]. Empty = nothing real is executed.
   agent_alert_provider: twilio     # Baton's alerts to team members, to each roster entry's `phone`
   client_message_provider: twilio  # twilio (logged to the FUB timeline) | fub_ui (legacy screen-sender)
+  send_route: null                 # lofty_native | fub_automation | twilio_branded | boldtrail_campaign (null: from client_message_provider)
+  send_retry_seconds: 60           # one retry after this; a second failure is marked failed and the agent is told
+  fub_automation:                  # route 2 for FUB: ROI fills a custom field and tags; the team's FUB automation sends
+    field: customRoiNextText
+    tag: roi_send_now
+    confirm_minutes: 15            # no sign of the text on the timeline by then: marked unconfirmed, agent told
+    confirmed_by: null             # who tested in FUB that the automation sends texts and merges the field
   email_provider: sendgrid         # agent_email / client_email (CMA PDFs). Key in the Vault: SENDGRID_API_KEY
   email:
     from: null                     # a verified sender on the team's domain, e.g. reports@lightbourngroup.com
@@ -394,6 +401,12 @@ census:
   seller_window: ["08:00", "20:00"]  # campaigns run all day; batches and daily budgets spread the texts out
   default_window: ["08:00", "20:00"]
   research_refresh_days: 7         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
+
+# ---------------------------------------------------------------------------
+# Compliance gate (protected: Coach never changes these)
+# ---------------------------------------------------------------------------
+compliance:
+  model_review: true               # Haiku reviews every lead text after the code checks (Sonnet when unsure)
 
 # ---------------------------------------------------------------------------
 # CMA on request (Roy: "listing appointment at 123 Main, pull a CMA and absorption rate within a mile")

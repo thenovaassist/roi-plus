@@ -47,7 +47,7 @@ class Ctx:
         self.db.x("INSERT INTO proposals(id,organization_id,trace_id,contact_id,agent,capability,payload,payload_hash,status,created_at)"
                   " VALUES(?,?,?,?,?,?,?,?,?,?)",
                   (pid, self.db.tenant, trace_id, contact_id, agent, capability, dumps(payload), h, "pending", iso(self.now)))
-        decision, reasons = guardian.decide(self, agent, capability, contact_id, payload)
+        decision, reasons = guardian.decide(self, agent, capability, contact_id, payload, proposal_id=pid)
         status = {"ALLOW": "allowed", "DENY": "denied", "REVIEW": "review"}[decision]
         self.db.x("UPDATE proposals SET status=?, decision=?, reason_codes=?, decided_at=? WHERE id=?",
                   (status, decision, dumps(reasons), iso(self.now), pid))

@@ -95,10 +95,16 @@ def build_routes(ctx, know: dict, found: dict, role: str | None) -> dict:
     put("new_lead_signal", "crm_webhooks" if can("webhooks") else "crm_polling",
         "Webhooks are available" if can("webhooks") else
         "No webhook access (register ROI as a CRM system to get it); Atlas polls instead, which uses rate limit")
-    twilio = p.get("courier.client_message_provider") == "twilio"
-    put("send_text", "twilio" if twilio else "agent",
-        ("The CRM's API can't send texts; Twilio sends" if api("log_text") and not api("send_text") else "Twilio sends")
-        if twilio else "No texting provider set; drafts go to the agent")
+    from .compliance import send_route
+    sr = send_route(ctx)
+    why = {"lofty_native": "Lofty sends from the agent's Lofty number and keeps the history",
+           "fub_automation": "FUB automation sends from the agent's FUB number (team confirmed: "
+                             f"{p.get('courier.fub_automation.confirmed_by') or 'NOT YET'})",
+           "twilio_branded": ("The CRM's API can't send texts; the team's registered Twilio number sends and the text is "
+                              "logged to the CRM") if api("log_text") and not api("send_text") else "Twilio sends",
+           "boldtrail_campaign": "Not built: BoldTrail's trigger path isn't confirmed",
+           "fub_ui": "Legacy screen-sender"}.get(sr, sr)
+    put("send_text", sr, why)
     put("log_text", "crm" if write("log_text") else "agent",
         "Logged on the CRM timeline" if write("log_text") else "The key can't log texts; the agent sees them in ROI")
     put("agent_alert", "twilio" if p.get("courier.agent_alert_provider") == "twilio" else "crm_task",

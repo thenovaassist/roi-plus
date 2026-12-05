@@ -11,11 +11,15 @@ def execute(ctx, proposal_id, agent, capability, contact_id, payload):
     live_caps = set(p.get("courier.live_capabilities", []) or [])
     oid = new_id("out")
     status, ref, detail = "shadow_sent", f"shadow:{oid}", {"why": "shadow"}
+    from .compliance import passed, send_route, sending_number
+    if capability == "client_message":
+        detail["from"] = sending_number(ctx, db.contact(contact_id))
+    route = send_route(ctx) if capability == "client_message" else None
+    if p.mode != "shadow" and capability in live_caps and capability == "client_message" and route != "fub_ui":
+        return _route_client_text(ctx, proposal_id, agent, contact_id, payload, route, oid, detail["from"])
     if p.mode != "shadow" and capability in live_caps:
         if capability == "agent_alert" and p.get("courier.agent_alert_provider") == "twilio":
             status, ref, detail = _twilio_agent_alert(ctx, payload)
-        elif capability == "client_message" and p.get("courier.client_message_provider") == "twilio":
-            status, ref, detail = _twilio_client_text(ctx, db.contact(contact_id), payload)
         elif capability == "client_message" and p.get("courier.client_message_provider") == "fub_ui":
             from ..fub_ui import safe_to_send
             ok, why = safe_to_send(ctx, db.contact(contact_id))
@@ -39,6 +43,37 @@ def execute(ctx, proposal_id, agent, capability, contact_id, payload):
         db.add_message(ctx.now, contact_id, "out", payload.get("channel", "sms"),
                        agent + ("[shadow]" if status == "shadow_sent" else ""), payload["text"])
         db.update_contact(contact_id, last_touch_at=iso(ctx.now))
+    return {"outbox_id": oid, "status": status, "ref": ref}
+
+
+def _route_client_text(ctx, proposal_id, agent, contact_id, payload, route, oid, from_):
+    """Client text through the CRM send router: compliance PASS required, outbox row written before the send."""
+    from .. import send_router
+    from .compliance import passed
+    db = ctx.db
+    c = db.contact(contact_id)
+    if not passed(ctx, proposal_id):
+        status, ref, detail = "blocked", "", {"why": "NO_COMPLIANCE_PASS", "from": from_}
+    else:
+        db.x("INSERT INTO outbox(id,organization_id,proposal_id,capability,contact_id,status,provider_ref,attempt,at,detail)"
+             " VALUES(?,?,?,?,?,?,?,?,?,?)", (oid, db.tenant, proposal_id, "client_message", contact_id, "pending", "", 1,
+                                              iso(ctx.now), dumps({"route": route, "from": from_})))
+        status, ref, detail = send_router.send(ctx, dict(c), payload, route)
+        detail = {**detail, "route": route, "from": from_}
+        if status == "failed":
+            status = "retrying"
+            send_router.schedule_retry(ctx, oid, proposal_id, contact_id)
+        db.x("UPDATE outbox SET status=?, provider_ref=?, detail=? WHERE id=? AND organization_id=?",
+             (status, ref, dumps(detail), oid, db.tenant))
+        db.audit(ctx.now, "courier", status, contact_id, None, capability="client_message", ref=ref, route=route)
+        if status == "sent":
+            db.add_message(ctx.now, contact_id, "out", payload.get("channel", "sms"), agent, payload["text"])
+            db.update_contact(contact_id, last_touch_at=iso(ctx.now))
+        return {"outbox_id": oid, "status": status, "ref": ref}
+    db.x("INSERT INTO outbox(id,organization_id,proposal_id,capability,contact_id,status,provider_ref,attempt,at,detail)"
+         " VALUES(?,?,?,?,?,?,?,?,?,?)", (oid, db.tenant, proposal_id, "client_message", contact_id, status, ref, 1,
+                                          iso(ctx.now), dumps(detail)))
+    db.audit(ctx.now, "courier", status, contact_id, None, capability="client_message", ref=ref)
     return {"outbox_id": oid, "status": status, "ref": ref}
 
 

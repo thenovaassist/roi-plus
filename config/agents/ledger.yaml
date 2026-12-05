@@ -1,0 +1,6 @@
+agent: ledger
+model_default: T3
+model_escalation: T2
+budgets:
+  daily_usd: 1.00
+active_prompt_version: ledger@v1

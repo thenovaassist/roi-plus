@@ -125,6 +125,8 @@ class Worker:
                         census.tick(ctx)            # map the CRM first (new team), then weekly
                         atlas.watch_handoffs(ctx)   # claims and calls in the CRM stop Baton's rotation
                         atlas.poll_replies(ctx)
+                        from . import send_router
+                        send_router.confirm_triggered(ctx)  # FUB automation sends: confirm on the timeline
                     maestro.tick(ctx)
                     from . import outreach
                     from .agents import insight

@@ -1,0 +1,18 @@
+# Per-agent model config (docs/system/02-model-routing.md). Copy for each agent that needs its own numbers.
+agent: sofia
+team_scope: per_team
+model_default: T2
+model_escalation: T1
+model_fallback: T1_fallback
+brain: nepq-lead-brain
+skills: [nepq-message-drafting, compliance-gate, crm-send-router]
+escalation_triggers: [HIGH_VALUE, HOT_REPLY, SENSITIVE, LOW_CONFIDENCE, QA_FAIL]
+thresholds:
+  high_value_price: 400000
+  min_confidence: 0.7
+  qa_fail_limit: 2
+  handoff_timeline_days: 90
+budgets:
+  daily_usd: 8.00
+  fable_daily_usd: 2.00
+active_prompt_version: sofia@v1
