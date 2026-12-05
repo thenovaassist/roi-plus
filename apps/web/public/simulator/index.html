@@ -86,7 +86,7 @@ h2{font-size:18px;margin:0 0 8px;letter-spacing:-.01em}
 </style>
 <h2 id="mapTitle">The web map</h2>
 <div id="map"></div>
-<div class="legend"><span><b>Yellow</b> working right now</span><span><b>Solid</b> built or in the app</span><span><b>Dashed</b> planned</span><span>Tap an agent for details</span></div>
+<div class="legend"><span><b>Yellow</b> working right now</span><span><b>Solid</b> built or in the app</span><span><b>Dashed</b> planned</span><span>Social, ads, prospecting, transactions and coaching agents draft only</span><span>Tap an agent for details</span></div>
 </section>
 
 <aside>
@@ -130,17 +130,17 @@ const A = [
  ["Guardian","Control","Allows, holds or blocks every action","built","Haiku review",""],["Courier","Control","Sends what was allowed, logs it","built","no AI",""],
  ["Atlas","Data","CRM sync, clean records","built","no AI",""],["Nova","Data","Intent and lead temperature","built","Sonnet",""],["Census","Data","Maps the CRM, labels and ranks contacts","built","Haiku",""],
  ["Sofia","Sales","Client texts on the NEPQ brain","built","Sonnet",""],["Outreach","Sales","Works the day plan","built","Sonnet",""],["Baton","Sales","Hot lead to an agent, fast","built","Sonnet",""],["Booker","Sales","Appointments through the CRM","built","no AI",""],["Scout","Sales","Listing matches, CMAs","part","Sonnet",""],["Pulse","Sales","Long-term nurture timing","built","no AI",""],
- ["Ranger","Prospecting","Area scans, seller lists","part","Sonnet",""],["Dialer","Prospecting","Call queue and scripts","part","Sonnet",""],
- ["Anchor","Transactions","Deals and deadlines","app","Sonnet",""],["Quill","Transactions","Contract drafts, person reviews","app","Fable",""],
- ["Compass","Coaching","Roleplay practice","app","Sonnet",""],
- ["Prism","Social","Weekly content plan","plan","Sonnet","s"],["Lens","Social","Instagram desk","plan","Sonnet","s"],["Loop","Social","TikTok desk","plan","Sonnet","s"],["Commons","Social","Facebook desk","plan","Sonnet","s"],["Studio","Social","YouTube desk","plan","Sonnet","s"],["Radar","Social","Finds unanswered leads","plan","Haiku","s"],["Critic","Social","Fair-housing review of posts","part","Sonnet",""],
- ["Apex","Ads","Campaign plan and budget","plan","Sonnet","g"],["Forge","Ads","Ad creative","plan","Sonnet","g"],["Beacon","Ads","Meta ads desk","plan","Sonnet",""],["Signal","Ads","Google ads desk","plan","Sonnet",""],["Tempo","Ads","TikTok ads desk","plan","Sonnet",""],["Spend","Ads","Ad spend pacing","plan","Haiku",""],
+ ["Ranger","Prospecting","Area scans, seller lists","draft","Sonnet",""],["Dialer","Prospecting","Call queue and scripts","draft","Sonnet",""],
+ ["Anchor","Transactions","Deals and deadlines","draft","Sonnet",""],["Quill","Transactions","Contract drafts, person reviews","draft","Fable",""],
+ ["Compass","Coaching","Roleplay practice","draft","Sonnet",""],
+ ["Prism","Social","Weekly content plan","draft","Sonnet","s"],["Lens","Social","Instagram desk","draft","Sonnet","s"],["Loop","Social","TikTok desk","draft","Sonnet","s"],["Commons","Social","Facebook desk","draft","Sonnet","s"],["Studio","Social","YouTube desk","draft","Sonnet","s"],["Radar","Social","Finds unanswered leads","draft","Haiku","s"],["Critic","Social","Fair-housing review of posts","draft","Sonnet",""],
+ ["Apex","Ads","Campaign plan and budget","draft","Sonnet","g"],["Forge","Ads","Ad creative","draft","Sonnet","g"],["Beacon","Ads","Meta ads desk","draft","Sonnet",""],["Signal","Ads","Google ads desk","draft","Sonnet",""],["Tempo","Ads","TikTok ads desk","draft","Sonnet",""],["Spend","Ads","Ad spend pacing","draft","Haiku",""],
  ["Insight","Analytics","Morning report, scorecards","built","Haiku",""],
  ["Ledger","Oversight","Cost and output, reports to you","built","Haiku",""],["Monitor","Oversight","Right model, quality holding?","built","Sonnet",""],["Coach","Oversight","Proposes experiments","built","Sonnet",""]
 ].map(a => ({name:a[0],dept:a[1],job:a[2],status:a[3],tier:a[4],grp:a[5]}));
 const DEPTS = ["HQ","Executive","Data","Sales","Prospecting","Transactions","Coaching","Social","Ads","Control","Analytics","Oversight"];
 const FLOW = {Executive:"plans and assigns",Data:"feeds every agent",Sales:"every text and CRM write goes down to Control",Ads:"spend changes need a person",Control:"the only way out to clients and the CRM"};
-const STATUS = {built:"Built and tested",app:"Lives in the app",part:"Partly built",plan:"Planned"};
+const STATUS = {built:"Built and tested",app:"Lives in the app",part:"Partly built",plan:"Planned",draft:"Built: drafts for a person to approve"};
 
 // ---- the sample day: [minute, agent, text, counters] ----
 const E = [];

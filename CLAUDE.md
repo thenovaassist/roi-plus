@@ -18,9 +18,11 @@ workforce/       Python engine (was ROI AI Workforce v0.2): Maestro, Guardian, C
                   Scout and Roy (apps/web/lib/roy/handlers/mls-handlers.ts) read the copy, never the MLS directly
   src/roi/agents/cma.py  on-the-fly CMA (radius comps + absorption) from the MLS copy; reports/cma_pdf.py = branded PDF.
                   Roy files it via workforce.request_cma(); email to the agent / named clients goes through Guardian
+  src/roi/work.py  work items: what the draft-only agents (social, ads, Ranger, Dialer, Anchor, Quill, Compass, Critic) file for a
+                  person to review. They have no Guardian capabilities, so they can cause no outside effect
   src/roi/outreach.py  Sofia outreach campaigns (the old isaiah-agent loop) + run and daily summaries
   tests/         golden + failure fixtures; run on SQLite by default, on Postgres with ROI_TEST_DSN
-supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS, 00012 = crm_profile, 00013 = mls_listings, 00014 = cma_reports + request_cma/send_cma, 00015 = Jarvis renamed to Roy (roy_insights, roy_style), 00016 = system spec tables
+supabase/        migrations for the ONE database. 00001-00009 = app, 00010 = workforce schema, 00011 = workforce RLS, 00012 = crm_profile, 00013 = mls_listings, 00014 = cma_reports + request_cma/send_cma, 00015 = Jarvis renamed to Roy (roy_insights, roy_style), 00016 = system spec tables, 00017 = work_items
 config/          policy.defaults.yaml (every number), roster.example.yaml
 config/crm/      what ROI knows about each CRM's API (fub.yaml researched; boldtrail/lofty not yet)
 tenants/<slug>/  per-team policy + roster written by Roy (never secrets)
@@ -71,6 +73,7 @@ roi census approve --campaign "Sellers - 2024 CMAs" --by "Isaiah Aranda"
 roi census labels                        # label every contact, rebuild the ROI Outreach List
 roi plan                                 # today's plan from the Outreach List, within caps
 roi ledger [--weekly] · roi monitor · roi coach
+roi desk list|show|approve|reject ID --by NAME   # drafts from the social, ads, prospecting, transaction and coaching agents
 roi experiments list|start|promote|stop ID --by NAME
 roi versions seed|list|activate ID --by NAME
 # Sofia outreach

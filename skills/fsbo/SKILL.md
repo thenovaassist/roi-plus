@@ -6,7 +6,7 @@ description: "Approach an owner selling on their own with a truthful reason, per
 # FSBO
 
 Owner: Ranger and Dialer. Desk: Prospecting | owner-directed sales. Source: ROI Skill Base, item 15.
-Status: planned agent. This skill is the procedure it will follow; nothing runs until the agent is built, tested and approved.
+Status: built as a draft-only agent (`workforce/src/roi/agents/`). It files work items for a person (`roi desk list`) and cannot cause an outside effect.
 
 Load first: `roi-shared-contract`, `config/brain/conversation_brain.md` (the ROI standard, NEPQ, and "Advance the conversation and protect the client relationship"), and `brand-voice` for anything a client reads.
 

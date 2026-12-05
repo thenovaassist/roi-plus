@@ -6,7 +6,7 @@ description: "Keep a client informed during escrow: what happened, what is next,
 # Client updates during escrow
 
 Owner: Anchor, sent through the assigned agent. Desk: Transactions | client communication. Source: ROI Skill Base, item 20.
-Status: planned agent. This skill is the procedure it will follow; nothing runs until the agent is built, tested and approved.
+Status: built as a draft-only agent (`workforce/src/roi/agents/`). It files work items for a person (`roi desk list`) and cannot cause an outside effect.
 
 Load first: `roi-shared-contract`, `config/brain/conversation_brain.md` (the ROI standard, NEPQ, and "Advance the conversation and protect the client relationship"), and `brand-voice` for anything a client reads.
 

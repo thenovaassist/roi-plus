@@ -28,9 +28,16 @@ The ROI Skill Base (35 playbooks) and the Hospitality / NEPQ brain draft were me
 - Approved outreach permissions by source and channel for expired, withdrawn and FSBO owners. A do-not-call check is not built.
 - Approved prospecting data sources for Ranger beyond the MLS feed.
 
-## Planned agents (skill written, no code yet)
+## Draft-only agents (built 2026-12-05)
 
-Ranger, Dialer, Anchor, Quill, Compass, Critic, Apex, Forge, Beacon, Signal, Tempo, Spend. Each still needs a spec in `docs/agents/`, fixtures and tests before it is done.
+Prism, Radar, Lens, Loop, Commons, Studio, Critic, Ranger, Dialer, Anchor, Quill, Compass, Apex, Forge, Beacon, Signal, Tempo and Spend now have code in `workforce/src/roi/agents/`. Each files work items for a named person (`roi desk list`) and has no Guardian capability, so none can text, email, post, launch, pause or write to the CRM.
+
+Not built, on purpose, until you approve it:
+
+- Publishing a post, launching or pausing an ad, sending a contract or a client update. These are outside effects and need a Courier provider plus Guardian rules for each.
+- Scheduled runs. These agents run when called (`roi desk`, or from code); they are not on the daily timer yet.
+- Reading live social inboxes and ad accounts. Messages and spend figures are passed in; no platform connection exists.
+- The full nine failure fixtures per agent. `tests/test_draft_agents.py` covers the golden path and the missing, stale, duplicate, opted-out, human-takeover, cross-tenant and prompt-injection cases where they apply, on SQLite and Postgres.
 
 ## Acceptance checks
 
