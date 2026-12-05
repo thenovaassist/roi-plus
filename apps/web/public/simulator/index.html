@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROI Workforce Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a control-room wall an owner can read in one look
+   IDEA a transit operations board: every agent a station, lit when it is working, on one clock
+   PICTURE the web map of every agent in 12 departments, lighting up as a sample day plays
+   COLOUR white, black ink, concrete #d8d8d4 planes, safety yellow only on the agent working right now
+   TYPE Hanken Grotesk throughout
+   LAYOUT laptop: clock bar, counters, map left with live feed right; phone: clock, counters, map, feed */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededeb);--mute:light-dark(#5b5b57,#a3a39e);--plane:light-dark(#d8d8d4,#2a2a28);--soft:light-dark(#efefec,#232321);--line:light-dark(#cfcfca,#3a3a37);--warn:light-dark(#b3261e,#ff8a80);--yel:#ffe600;--muse:light-dark(#0b57d0,#8ab4f8);--grok:light-dark(#7a3e00,#f2b879)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button:focus-visible,input:focus-visible,.ag:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(2vw,16px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:18px;margin-right:auto}
+.brand small{font-weight:500;color:var(--mute);font-size:14px;margin-left:8px}
+.mode{background:var(--yel);color:#111;font-weight:700;padding:6px 10px;border-radius:4px;font-size:13px}
+.note{padding:8px max(2vw,16px);background:var(--soft);color:var(--mute);font-size:13px;border-bottom:1px solid var(--line)}
+.clock{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px max(2vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.clock b{font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;line-height:1}
+.btn{min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);border-radius:4px;font-weight:600;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
+.phase{color:var(--mute);font-size:13px}
+@media(max-width:600px){.clock{grid-template-columns:auto minmax(0,1fr)}.clock input{grid-column:1/-1}.phase{grid-column:1/-1}}
+</style>
+<header class="top">
+  <div class="brand">ROI Workforce Simulator<small>one sample day, one team</small></div>
+  <button class="btn" id="llm" aria-pressed="false">Show AI models</button>
+  <span class="mode">Shadow mode</span>
+</header>
+<div class="note">A sample day with made-up numbers for one team. Nothing here contacts anyone. Status shows what is built in the repo today.</div>
+<div class="clock">
+  <button class="btn" id="play" aria-pressed="false">Play</button>
+  <b class="num" id="time">7:00 AM</b>
+  <input type="range" id="scrub" min="270" max="1290" step="5" value="420" aria-label="Time of day">
+  <span class="phase" id="phase"></span>
+</div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--bg);padding:10px max(1vw,12px)}
+.kpi b{display:block;font-size:clamp(20px,2.3vw,28px);line-height:1.1;letter-spacing:-.02em}
+.kpi small{color:var(--mute);font-size:13px;display:block}
+.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;padding:16px max(2vw,16px) 40px;align-items:start}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:18px;margin:0 0 8px;letter-spacing:-.01em}
+</style>
+<div class="kpis" id="kpis"></div>
+
+<div class="wrap">
+<section>
+<style>
+.lane{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;margin-bottom:8px;align-items:stretch}
+.lane>div:first-child{background:var(--plane);border-radius:4px;padding:8px 10px;font-weight:700;font-size:13.5px;display:flex;align-items:center}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.ag{border:1px solid var(--line);border-radius:4px;padding:7px 9px;background:var(--bg);cursor:pointer;text-align:left;min-height:54px;transition:background .25s,border-color .25s}
+.ag b{display:block;font-size:14px;line-height:1.2}
+.ag span{display:block;font-size:12.5px;color:var(--mute);line-height:1.25}
+.ag.plan{border-style:dashed}.ag.plan b{color:var(--mute)}
+.ag.on{background:var(--yel);border-color:#111;color:#111}.ag.on span{color:#333}
+.ag.sel{outline:2px solid var(--ink);outline-offset:1px}
+.ag i{font-style:normal;font-size:12px;font-weight:600;display:none;margin-top:2px}
+.showllm .ag i{display:block}
+.i-claude{color:var(--ink)}.i-meta{color:var(--muse)}.i-xai{color:var(--grok)}.ag.on i{color:#111}
+.flow{margin:2px 0 8px 128px;color:var(--mute);font-size:12.5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:10px 0 0}
+.legend b{color:var(--ink)}
+@media(max-width:600px){.lane{grid-template-columns:minmax(0,1fr)}.flow{margin-left:0}.cells{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+</style>
+<h2 id="mapTitle">The web map</h2>
+<div id="map"></div>
+<div class="legend"><span><b>Yellow</b> working right now</span><span><b>Solid</b> built or in the app</span><span><b>Dashed</b> planned</span><span>Social, ads, prospecting, transactions and coaching agents draft only</span><span>Tap an agent for details</span></div>
+</section>
+
+<aside>
+<style>
+.card{border:1.5px solid var(--ink);border-radius:4px;padding:14px;margin-bottom:16px}
+.card h3{margin:0 0 2px;font-size:18px}
+.card p{margin:6px 0 0;font-size:14px}
+.card dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:10px 0 0;font-size:14px}
+.card dt{color:var(--mute)}.card dd{margin:0}
+.feed{list-style:none;margin:0;padding:0;max-height:520px;overflow-y:auto;border-top:1.5px solid var(--ink)}
+.feed li{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.feed time{color:var(--mute)}
+.feed code{font-size:12.5px;color:var(--warn)}
+.what{display:grid;gap:8px;margin-top:10px}
+.what label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}
+.what input{width:20px;height:20px;accent-color:var(--ink)}
+</style>
+<div class="card" id="detail"></div>
+<div class="card">
+  <h3>Which AI runs what</h3>
+  <p>One repo and one server. Each agent's AI is a line of config, so trying another one doesn't need a second copy of the code.</p>
+  <div class="what">
+    <label><input type="checkbox" id="wMuse"> Social department on Meta's Muse</label>
+    <label><input type="checkbox" id="wGrok"> Trend research and ad angles on Grok</label>
+  </div>
+  <p class="num" id="mix" style="color:var(--mute)"></p>
+  <p style="color:var(--mute);font-size:13px">Agents that see lead or CRM data stay on Claude unless the broker signs off on sharing it with another company.</p>
+</div>
+<h2>Live feed</h2>
+<ul class="feed" id="feed"></ul>
+</aside>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+// name, dept, job, status(built|app|part|plan), tier, provider group for the what-if (s=social, g=grok tasks)
+const A = [
+ ["Roy","HQ","Sets a team up, then each agent's assistant","part","Sonnet",""],["Vault","HQ","Encrypted keys per team","part","no AI",""],
+ ["Maestro","Executive","Takes events, assigns work","built","no AI",""],["Orchestrator","Executive","Plans the day from the Outreach List","built","Fable",""],
+ ["Guardian","Control","Allows, holds or blocks every action","built","Haiku review",""],["Courier","Control","Sends what was allowed, logs it","built","no AI",""],
+ ["Atlas","Data","CRM sync, clean records","built","no AI",""],["Nova","Data","Intent and lead temperature","built","Sonnet",""],["Census","Data","Maps the CRM, labels and ranks contacts","built","Haiku",""],
+ ["Sofia","Sales","Client texts on the NEPQ brain","built","Sonnet",""],["Outreach","Sales","Works the day plan","built","Sonnet",""],["Baton","Sales","Hot lead to an agent, fast","built","Sonnet",""],["Booker","Sales","Appointments through the CRM","built","no AI",""],["Scout","Sales","Listing matches, CMAs","part","Sonnet",""],["Pulse","Sales","Long-term nurture timing","built","no AI",""],
+ ["Ranger","Prospecting","Area scans, seller lists","draft","Sonnet",""],["Dialer","Prospecting","Call queue and scripts","draft","Sonnet",""],
+ ["Anchor","Transactions","Deals and deadlines","draft","Sonnet",""],["Quill","Transactions","Contract drafts, person reviews","draft","Fable",""],
+ ["Compass","Coaching","Roleplay practice","draft","Sonnet",""],
+ ["Prism","Social","Weekly content plan","draft","Sonnet","s"],["Lens","Social","Instagram desk","draft","Sonnet","s"],["Loop","Social","TikTok desk","draft","Sonnet","s"],["Commons","Social","Facebook desk","draft","Sonnet","s"],["Studio","Social","YouTube desk","draft","Sonnet","s"],["Radar","Social","Finds unanswered leads","draft","Haiku","s"],["Critic","Social","Fair-housing review of posts","draft","Sonnet",""],
+ ["Apex","Ads","Campaign plan and budget","draft","Sonnet","g"],["Forge","Ads","Ad creative","draft","Sonnet","g"],["Beacon","Ads","Meta ads desk","draft","Sonnet",""],["Signal","Ads","Google ads desk","draft","Sonnet",""],["Tempo","Ads","TikTok ads desk","draft","Sonnet",""],["Spend","Ads","Ad spend pacing","draft","Haiku",""],
+ ["Insight","Analytics","Morning report, scorecards","built","Haiku",""],
+ ["Ledger","Oversight","Cost and output, reports to you","built","Haiku",""],["Monitor","Oversight","Right model, quality holding?","built","Sonnet",""],["Coach","Oversight","Proposes experiments","built","Sonnet",""]
+].map(a => ({name:a[0],dept:a[1],job:a[2],status:a[3],tier:a[4],grp:a[5]}));
+const DEPTS = ["HQ","Executive","Data","Sales","Prospecting","Transactions","Coaching","Social","Ads","Control","Analytics","Oversight"];
+const FLOW = {Executive:"plans and assigns",Data:"feeds every agent",Sales:"every text and CRM write goes down to Control",Ads:"spend changes need a person",Control:"the only way out to clients and the CRM"};
+const STATUS = {built:"Built and tested",app:"Lives in the app",part:"Partly built",plan:"Planned",draft:"Built: drafts for a person to approve"};
+
+// ---- the sample day: [minute, agent, text, counters] ----
+const E = [];
+const ev = (m, agent, text, d) => E.push({m, agent, text, d: d || {}});
+let seed = 915; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+ev(300,"Coach","Audited yesterday. Rolled back one opener that raised opt-outs. Proposed 1 experiment for your approval.",{spend:.18});
+ev(315,"Monitor","Checked every agent's model tier. No changes recommended.",{spend:.06});
+ev(390,"Census","Labeled 1,240 contacts changed since yesterday. Outreach List rebuilt: 412 reachable.",{spend:.42});
+ev(420,"Orchestrator","Day plan: 120 texts within caps, 24 reserved for the experiment.",{spend:.31});
+ev(420,"Insight","Morning report texted to Isaiah.",{spend:.02});
+ev(445,"Atlas","Overnight web lead arrived at 2:14 AM. Record cleaned, no duplicate.");
+ev(446,"Nova","Overnight lead scored HOT: wants to see a home this week.",{spend:.02});
+ev(447,"Baton","HOT lead queued for 8:00 AM. Agents aren't texted overnight.",{hot:1});
+for (let m = 480; m < 1200; m += 30) {
+  const n = 5;
+  ev(m,"Outreach",`Batch of ${n} from the day plan.`,{spend:.05});
+  const blocked = rnd() < .45 ? 1 : 0, why = ["NO_SMS_CONSENT","UNANSWERED_CAP","OPTED_OUT_GLOBAL"][Math.floor(rnd()*3)];
+  ev(m+1,"Guardian",`${n - blocked} allowed${blocked ? `, 1 held <code>${why}</code>` : ""}.`,{blocked,spend:.01});
+  ev(m+2,"Courier",`${n - blocked} texts recorded (shadow: not sent).`,{texts:n - blocked});
+  if (rnd() < .5) { ev(m+9,"Sofia","A lead replied. Sofia answered with one question.",{replies:1,spend:.03});
+    if (rnd() < .4) { ev(m+12,"Nova","Reply shows a move within 90 days: HOT.",{spend:.02}); ev(m+13,"Baton","Offered to the next agent in rotation. Claimed in 4 minutes.",{hot:1});
+      if (rnd() < .6) ev(m+40,"Booker","Agent confirmed a time. Appointment booked in the CRM.",{appts:1}); } }
+}
+ev(480,"Baton","8:00 AM: overnight HOT lead offered. Claimed in 3 minutes.");
+ev(560,"Scout","CMA requested from Roy for a listing appointment. Branded PDF built in 50 seconds.",{spend:.04});
+ev(561,"Roy","\"CMA is ready and in your inbox.\"");
+ev(640,"Pulse","12 long-term leads due for a check-in next week. Queued.");
+ev(700,"Atlas","Agent replied to a lead by hand in the CRM. ROI stepped back on that lead.");
+ev(1080,"Outreach","Daily outreach summary texted to Isaiah.");
+ev(1200,"Guardian","8:00 PM: texting window closed. New work queues for tomorrow.");
+ev(1260,"Ledger","Daily close texted to Isaiah: all clear.",{spend:.01});
+E.sort((a,b) => a.m - b.m);
+
+let t = 420, playing = false, sel = "Sofia", timer = null;
+const fmt = m => { const h = Math.floor(m/60), mm = String(m%60).padStart(2,"0"); return `${(h%12)||12}:${mm} ${h<12?"AM":"PM"}`; };
+const phase = m => m < 480 ? "Before 8:00 AM: planning and scoring only. Nothing goes to clients." : m < 1200 ? "8:00 AM to 8:00 PM: texting window open." : "After 8:00 PM: texting closed. Reports and close-out.";
+const provider = a => (a.grp === "s" && $("wMuse").checked) ? "meta" : (a.grp === "g" && $("wGrok").checked) ? "xai" : "claude";
+const provLabel = a => a.tier === "no AI" ? "Rules, no AI" : ({claude:"Claude " + a.tier, meta:"Muse", xai:"Grok for research"})[provider(a)];
+
+function state() {
+  const c = {texts:0,replies:0,hot:0,appts:0,blocked:0,spend:0}, active = new Set(), feed = [];
+  for (const e of E) { if (e.m > t) break; for (const k in e.d) c[k] += e.d[k]; feed.push(e); if (t - e.m <= 6) active.add(e.agent); }
+  return {c, active, feed};
+}
+function render() {
+  const {c, active, feed} = state();
+  $("time").textContent = fmt(t); $("phase").textContent = phase(t); $("scrub").value = t;
+  const k = [[c.texts,"texts recorded"],[c.replies,"replies handled"],[c.hot,"hot leads to agents"],[c.appts,"appointments"],[c.blocked,"held by the gate"],["$"+c.spend.toFixed(2),"AI spend today"]];
+  $("kpis").innerHTML = k.map(x => `<div class="kpi"><b class="num">${x[0]}</b><small>${x[1]}</small></div>`).join("");
+  $("map").innerHTML = DEPTS.map(d => `<div class="lane"><div>${d}</div><div class="cells">` + A.filter(a => a.dept === d).map(a =>
+    `<button class="ag ${a.status === "plan" ? "plan" : ""} ${active.has(a.name) ? "on" : ""} ${a.name === sel ? "sel" : ""}" data-n="${a.name}"><b>${a.name}</b><span>${a.job}</span><i class="i-${a.tier === "no AI" ? "claude" : provider(a)}">${provLabel(a)}</i></button>`).join("") +
+    `</div></div>${FLOW[d] ? `<div class="flow">${FLOW[d]}</div>` : ""}`).join("");
+  $("feed").innerHTML = feed.slice(-40).reverse().map(e => `<li><time class="num">${fmt(e.m)}</time><span><b>${e.agent}</b> ${e.text}</span></li>`).join("") || "<li><time></time><span>Nothing yet today.</span></li>";
+  const a = A.find(x => x.name === sel), last = feed.filter(e => e.agent === sel).pop();
+  $("detail").innerHTML = `<h3>${a.name}</h3><div style="color:var(--mute)">${a.dept} department</div><p>${a.job}.</p><dl><dt>Status</dt><dd>${STATUS[a.status]}</dd><dt>AI</dt><dd>${provLabel(a)}</dd><dt>Last did</dt><dd>${last ? `${fmt(last.m)}: ${last.text}` : "Nothing yet in this sample day"}</dd></dl>`;
+  const ai = A.filter(x => x.tier !== "no AI"), n = p => ai.filter(x => provider(x) === p).length;
+  $("mix").textContent = `Claude ${n("claude")} agents · Muse ${n("meta")} · Grok ${n("xai")} · rules only ${A.length - ai.length}`;
+}
+function setPlay(on) { playing = on; $("play").setAttribute("aria-pressed", String(on)); $("play").textContent = on ? "Pause" : "Play";
+  clearInterval(timer); if (on) timer = setInterval(() => { t += 5; if (t >= 1290) { t = 1290; setPlay(false); } render(); }, 220); }
+$("play").addEventListener("click", () => { if (!playing && t >= 1290) t = 270; setPlay(!playing); });
+$("scrub").addEventListener("input", e => { t = Number(e.target.value); render(); });
+$("map").addEventListener("click", e => { const b = e.target.closest(".ag"); if (b) { sel = b.dataset.n; render(); } });
+$("llm").addEventListener("click", () => { const on = document.body.classList.toggle("showllm"); $("llm").setAttribute("aria-pressed", String(on)); });
+["wMuse","wGrok"].forEach(id => $(id).addEventListener("change", () => { document.body.classList.add("showllm"); $("llm").setAttribute("aria-pressed","true"); render(); }));
+$("mapTitle").textContent = `The web map: ${A.length} agents, ${DEPTS.length} departments`;
+t = 615; render();
+}
+</script>
+</body>
+</html>

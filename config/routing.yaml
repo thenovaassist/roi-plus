@@ -1,0 +1,88 @@
+# Model routing for every AI call (docs/system/02-model-routing.md). Models are read from here; never hardcoded.
+# Prices checked against platform.claude.com/docs/en/about-claude/pricing on 2026-12-04. Re-check before changing caps.
+tiers:
+  T1: claude-fable-5-2
+  T1_fallback: claude-opus-5-5
+  T2: claude-sonnet-5-5
+  T3: claude-haiku-5-5
+
+# USD per million tokens (standard API; Batch API is 50% off input and output)
+pricing:
+  claude-fable-5-2: {input: 8.00, cache_write: 10.00, cache_read: 0.20, output: 40.00}
+  claude-opus-5-5: {input: 4.00, cache_write: 5.00, cache_read: 0.20, output: 20.00}
+  claude-sonnet-5-5: {input: 2.00, cache_write: 2.50, cache_read: 0.10, output: 10.00}
+  claude-haiku-5-5:
+    input: 0.10
+    cache_write: 0.125
+    cache_read: 0.01
+    output: 0.50
+    long_prompt_tokens: 100000     # Haiku only: prompts above this are billed at the long rates
+    long: {input: 0.50, cache_write: 0.625, cache_read: 0.05, output: 2.50}
+
+# Other AI providers. Both speak the OpenAI chat-completions format, so one connector covers them.
+# An agent opts in with `provider:` (and optionally `model:`) in config/agents/<agent>.yaml, or one kind of task opts in
+# under task_routes. Tiers, escalation and the Fable cap apply to the default provider; an escalated call always goes
+# back to it. Model ids and prices change often: VERIFY both in each provider's console before turning one on.
+default_provider: anthropic
+providers:
+  xai:
+    base_url: https://api.x.ai/v1
+    vault_key: XAI_API_KEY
+    default_model: null            # e.g. the current Grok model id from console.x.ai
+  meta:
+    base_url: https://api.meta.ai/v1
+    vault_key: META_MODEL_API_KEY
+    default_model: null            # e.g. the current Muse Spark model id from developer.meta.com
+task_routes: {}                    # e.g. {trend_research: {provider: xai}, social_caption: {provider: meta}}
+
+# Agents that see lead or CRM data stay on the default provider unless the other provider is listed here.
+# Adding one means client data goes to that company: get the broker's sign-off and check its data terms first.
+lead_data_agents: [sofia, outreach, baton, compliance, census, census_synthesis, nova, atlas, scout, roy, orchestrator, coach, monitor,
+                   ranger, dialer, anchor, quill, compass, radar, lens, loop, commons, studio, critic]
+lead_data_providers: [anthropic]
+
+# Default tier per agent when its own config doesn't say (agents/*.yaml wins)
+defaults:
+  orchestrator: T1
+  census_synthesis: T1
+  census: T3
+  sofia: T2
+  outreach: T2
+  baton: T2
+  marketing: T2
+  router: T3
+  nova: T2
+  scout: T2
+  insight: T3
+  monitor: T2
+  ledger: T3
+  coach: T2
+  contracts: T1
+  roy: T2
+  compliance: T3
+
+# Other providers' prices go in `pricing` above under their model id, same fields, once verified.
+
+escalation:
+  T2_to_T1: [HIGH_VALUE, HOT_REPLY, SENSITIVE, LOW_CONFIDENCE, QA_FAIL, MULTI_STEP_PLAN, MANUAL]
+  T3_to_T2: [LOW_CONFIDENCE, AMBIGUOUS, FREEFORM_NEEDED]
+  never_escalate_tasks: [bulk_tagging, crm_logging, dedupe, simple_summary]
+  max_retries_per_call: 1
+  thresholds:
+    high_value_price: 400000
+    t2_min_confidence: 0.7
+    t3_min_confidence: 0.8
+    qa_fail_limit: 2
+    multi_step_tools: 3
+
+guardrails:
+  fable_daily_usd_per_team: 5.00   # over this: orchestrator falls back to Opus, everyone else to Sonnet
+  fable_share_alert_pct: 25        # Ledger flags a team when Fable is more than this share of its spend
+  runaway_calls_per_min: 60        # one agent over this pauses and alerts
+  outage_fallback: {consecutive_errors: 3, minutes: 30}
+
+outreach:
+  explore_share_pct: 20            # share of daily sends reserved for Coach's experiments
+  per_number_daily_send_cap: 60    # start 50-75 per agent number per day, ramp up slowly
+  max_unanswered_per_7d: 2         # compliance gate: unanswered automated texts per lead per 7 days
+  opt_out_rate_alert_pct: 2.0      # per sending number; Ledger alerts and the Orchestrator slows that number

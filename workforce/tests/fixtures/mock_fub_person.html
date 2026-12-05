@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Mock FUB person</title></head>
+<body>
+<!-- Test stand-in for a FUB lead page: a Text button opens a composer; Send appends to the timeline. -->
+<h1>Mock lead</h1>
+<button id="open">Text</button>
+<div id="composer" hidden><textarea aria-label="Message"></textarea><button id="send">Send</button></div>
+<ul id="timeline"></ul>
+<script>
+document.getElementById('open').onclick = () => document.getElementById('composer').hidden = false;
+document.getElementById('send').onclick = () => {
+  const t = document.querySelector('textarea');
+  const li = document.createElement('li'); li.textContent = t.value;
+  setTimeout(() => document.getElementById('timeline').appendChild(li), 300);
+  t.value = '';
+};
+</script>
+</body></html>

@@ -1,0 +1,8 @@
+# Not researched yet. Before a boldtrail team connects, research its API the way fub.yaml was done:
+# auth, rate limits, people/lists/pipelines reads, notes/tasks/assign writes, calendar/appointments,
+# whether texts can be sent or only logged, webhooks. Until then Census routes everything to people.
+provider: boldtrail
+name: BoldTrail
+status: not_researched
+capabilities: {}
+write_roles: []

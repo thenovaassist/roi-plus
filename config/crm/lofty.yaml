@@ -1,0 +1,17 @@
+# Partly researched (sending only) from developer.lofty.com on 2026-12-04. People, lists and pipelines reads still
+# need an adapter before Census can map a Lofty team.
+provider: lofty
+name: Lofty
+docs: https://developer.lofty.com
+researched: "2026-12-04"
+status: partial
+capabilities:
+  send_text:
+    api: true
+    write: true
+    note: "POST /v1.0/message/sms/send {leadId, content}; Bearer token; the caller needs manage permission on the lead and an active virtual number. Recorded in the lead's communication history. 200 means handed to the provider, not delivered. Send X-Error-Status: true so errors come back as 4xx/5xx."
+  read_texts:
+    api: true
+    note: "GET /v2.0/leads/{leadId}/activities (type sms), or text webhooks"
+  webhooks: {api: true, note: "POST /v1.0/webhook"}
+write_roles: []

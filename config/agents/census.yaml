@@ -1,0 +1,6 @@
+agent: census
+model_default: T3
+model_escalation: T2
+budgets:
+  daily_usd: 4.00
+active_prompt_version: census@v1

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROI Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an operations console a broker trusts at a glance
+   IDEA the dispatch board of a control room: every lead a ticket with its evidence, gate and clock
+   PICTURE the opportunity queue with the selected ticket's evidence and approval panel beside it
+   COLOUR white, black ink, concrete #d8d8d4 planes, safety yellow only on the Shadow mode badge
+   TYPE Hanken Grotesk throughout, weight carries hierarchy
+   LAYOUT laptop: nav rail, queue, ticket panel; phone: tabs on one scrolling line, queue, ticket below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededeb);--mute:light-dark(#5b5b57,#a3a39e);--plane:light-dark(#d8d8d4,#2a2a28);--soft:light-dark(#efefec,#232321);--line:light-dark(#cfcfca,#3a3a37);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1e6b3a,#8fd6a5);--yel:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,select,textarea{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(2vw,16px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;margin-right:auto}
+.brand small{font-weight:500;color:var(--mute);font-size:14px;margin-left:8px}
+.mode{background:var(--yel);color:#111;font-weight:700;padding:6px 10px;border-radius:4px;font-size:13px}
+.top select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:15px}
+.kill{min-height:40px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);border-radius:4px;font-weight:600;cursor:pointer}
+.kill[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{padding:8px max(2vw,16px);background:var(--soft);color:var(--mute);font-size:13px;border-bottom:1px solid var(--line)}
+</style>
+<header class="top">
+  <div class="brand">ROI Command Center<small>Cold Prospecting pilot</small></div>
+  <label class="sr" for="ws" style="position:absolute;left:-9999px">Workspace</label>
+  <select id="ws"><option value="lightbourn">Lightbourn Group</option><option value="mesa">Second brokerage (demo)</option></select>
+  <span class="mode" title="Nothing is sent to clients in shadow mode">Shadow mode</span>
+  <button class="kill" id="kill" aria-pressed="false">Kill switch</button>
+</header>
+<div class="note">Synthetic demo data. No one is contacted, nothing is written to FUB, and no meeting is booked. The dispatcher here is simulated.</div>
+
+<style>
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 110px)}
+nav.rail{background:var(--plane);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.rail h3{font-size:13px;color:var(--mute);font-weight:600;margin:14px 8px 4px}
+.rail a{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:4px;color:var(--ink);text-decoration:none;font-weight:500;min-height:40px;align-items:center}
+.rail a.on{background:var(--bg);font-weight:700}
+.rail a.off{color:var(--mute)}
+.rail a span{font-size:13px;color:var(--mute);white-space:nowrap}
+main{padding:18px max(2vw,16px) 40px}
+.view{display:none}.view.on{display:block}
+h1{font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 16px;max-width:70ch}
+@media(max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}nav.rail{flex-direction:row;overflow-x:auto;padding:8px}.rail h3{display:none}.rail a{flex:none}}
+</style>
+<div class="shell">
+<nav class="rail" id="rail">
+  <h3>Command center</h3>
+  <a href="#queue" data-v="queue">Today's queue <span id="nQ"></span></a>
+  <a href="#map" data-v="map">System map</a>
+  <a href="#audit" data-v="audit">Activity audit</a>
+  <h3>Departments</h3>
+  <a href="#queue" data-v="queue" class="dep">Cold Prospecting <span>Phase 1</span></a>
+  <a class="off">Database Reactivation <span>Phase 2</span></a>
+  <a class="off">Brokerage Onboarding <span>Phase 2</span></a>
+  <a class="off">Buyer Matching <span>Phase 3</span></a>
+  <a class="off">Transaction Support <span>Phase 3</span></a>
+  <a class="off">Team Accountability <span>Phase 3</span></a>
+</nav>
+<main>
+
+<section class="view" id="v-queue">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:18px}
+.kpi{background:var(--bg);padding:12px 14px}
+.kpi b{display:block;font-size:clamp(22px,2.4vw,30px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.kpi small{color:var(--mute);font-size:13px;display:block}
+.imp{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px;font-size:14px}
+.imp strong{font-weight:700}
+.bar{display:flex;height:10px;flex:1 1 260px;border-radius:2px;overflow:hidden;background:var(--soft)}
+.bar i{display:block;height:100%}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters select{min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:15px}
+.work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:6px 8px;border-bottom:1.5px solid var(--ink)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr.sel{background:var(--plane)}
+tbody tr:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.st{display:inline-block;padding:2px 7px;border-radius:3px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid var(--line)}
+.st.held,.st.suppressed,.st.rejected,.st.failed,.st.outcome_unknown{border-color:var(--warn);color:var(--warn)}
+.st.approved,.st.dispatched,.st.replied,.st.handed_off{border-color:var(--ok);color:var(--ok)}
+.rc{display:inline-block;font-size:12px;color:var(--warn);margin-top:3px}
+.sub{color:var(--mute);font-size:13px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+</style>
+<h1 id="qTitle">Expired listings: what needs a decision today</h1>
+<p class="lede" id="qLede"></p>
+<div class="kpis" id="kpis"></div>
+<div class="imp" id="imp"></div>
+<div class="filters">
+  <select id="fPlay" aria-label="Playbook"><option value="">All playbooks</option><option>Expired</option><option>Withdrawn</option><option>Canceled</option><option>Estate-related</option></select>
+  <select id="fStatus" aria-label="Status"><option value="">All statuses</option></select>
+  <select id="fOwner" aria-label="Owner"><option value="">All owners</option></select>
+  <select id="fDue" aria-label="Due"><option value="">Any due date</option><option value="now">Due now</option><option value="later">Due later</option></select>
+  <button class="kill" id="tick">Run due check</button>
+</div>
+<div class="work">
+  <div class="scroll"><table class="stack"><thead><tr><th>Property and owner</th><th>Playbook</th><th>Status</th><th>Owner</th><th>Due</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <aside id="panel"></aside>
+</div>
+</section>
+
+<section class="view" id="v-map">
+<style>
+.lane{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:stretch;margin-bottom:10px}
+.lane>b{font-size:14px;padding-top:10px}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.c3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.c4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.cell{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--bg)}
+.cell h4{margin:0 0 2px;font-size:15px}
+.cell p{margin:0;color:var(--mute);font-size:13px}
+.cell em{font-style:normal;font-size:12px;color:var(--mute);display:block;margin-top:4px}
+.cell.k{background:var(--plane);border-color:var(--plane)}
+.cell.gate{border:1.5px solid var(--ink)}
+.down{margin:2px 0 10px 162px;color:var(--mute);font-size:13px}
+@media(max-width:700px){.lane{grid-template-columns:minmax(0,1fr)}.down{margin-left:0}}
+</style>
+<h1>One platform, six departments, one gate</h1>
+<p class="lede">Each brokerage gets its own workspace. Departments share the same agents, and every outside action passes Guardian, then the Dispatcher. Names in grey show what the agent is called in today's code.</p>
+<div id="mapBody"></div>
+</section>
+
+<section class="view" id="v-audit">
+<style>
+.log{list-style:none;margin:0;padding:0;max-width:900px}
+.log li{display:grid;grid-template-columns:88px 120px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log time{color:var(--mute)}
+.log code{font-size:12.5px;color:var(--warn)}
+@media(max-width:600px){.log li{grid-template-columns:70px minmax(0,1fr)}.log li span:nth-child(2){grid-column:2}}
+</style>
+<h1>Every decision, with its reason</h1>
+<p class="lede">Guardian and the Dispatcher record a line for each allow, hold or deny, and for every reviewer action.</p>
+<ul class="log" id="log"></ul>
+</section>
+
+</main>
+</div>
+
+<style>
+.card{border:1.5px solid var(--ink);border-radius:4px;padding:16px}
+.card h2{font-size:20px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}
+.card dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:12px 0;font-size:14px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+.draft{background:var(--soft);border-radius:4px;padding:12px;font-size:15px;margin:8px 0}
+.draft textarea{width:100%;min-height:110px;font-size:16px;border:1px solid var(--line);border-radius:4px;padding:8px;background:var(--bg)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);cursor:pointer;font-weight:600}
+.acts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts button:disabled{opacity:.4;cursor:not-allowed}
+.acts button:focus-visible,.kill:focus-visible,.rail a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.idk{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+</style>
+
+<script>
+{
+const NOW_LABEL = "Fri Dec 4, 5:30 p.m. MT";
+const W0 = "lightbourn";
+let ws = W0, sel = null, editing = false, killed = false;
+const owners = {lightbourn:["Isaiah A.","Prospecting queue","Estate specialist"],mesa:["Mesa queue"]};
+
+/* Fictional records. due: "now" means review_due_at has passed. */
+const data = [
+ {id:"OPP-1042",ws:"lightbourn",play:"Expired",status:"review",owner:"Isaiah A.",due:"now",dueAt:"Dec 4, 9:00 a.m.",addr:"1180 Cerro Alto Dr",who:"Jordan Reyes",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88412",listing:"EXP-55102",statusAt:"Dec 2, 11:59 p.m. MT",observed:"Dec 3, 6:10 a.m.",verified:"Dec 4, 8:02 a.m."},
+  consent:"Unknown: draft only for an agent",crm:"No CRM match",reasons:["channel_permission_unknown"],
+  draft:{v:2,text:"Hi Jordan, this is Alex with Example Realty. I can put together a fresh look at what comparable homes sold for nearby. Would that be useful, or has selling moved off the table for now?"},approvedV:null},
+ {id:"OPP-1043",ws:"lightbourn",play:"Expired",status:"approved",owner:"Isaiah A.",due:"now",dueAt:"Dec 4, 10:00 a.m.",addr:"7421 Loma Real Ave",who:"Casey Morgan",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88430",listing:"EXP-55117",statusAt:"Dec 1, 11:59 p.m. MT",observed:"Dec 2, 6:10 a.m.",verified:"Dec 4, 8:02 a.m."},
+  consent:"Recorded (test flag)",crm:"No CRM match",reasons:[],flags:{relist:true},
+  draft:{v:1,text:"Hi Casey, this is Alex with Example Realty. I can send a short pricing and marketing review based on recent sales on your street. Would that help, or are you taking a break from selling?"},approvedV:1},
+ {id:"OPP-1044",ws:"lightbourn",play:"Expired",status:"approved",owner:"Isaiah A.",due:"now",dueAt:"Dec 4, 10:30 a.m.",addr:"905 Sunset Ridge Ct",who:"Morgan Ellis",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88433",listing:"EXP-55120",statusAt:"Dec 1, 11:59 p.m. MT",observed:"Dec 2, 6:10 a.m.",verified:"Dec 4, 8:03 a.m."},
+  consent:"Recorded (test flag)",crm:"No CRM match",reasons:[],
+  draft:{v:1,text:"Hi Morgan, this is Alex with Example Realty. I put together what three nearby homes sold for this fall. Want me to send it over, or is now not the time?"},approvedV:1},
+ {id:"OPP-1045",ws:"lightbourn",play:"Expired",status:"approved",owner:"Isaiah A.",due:"now",dueAt:"Dec 4, 11:00 a.m.",addr:"3317 Desert Willow Ln",who:"Riley Chen",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88440",listing:"EXP-55126",statusAt:"Nov 30, 11:59 p.m. MT",observed:"Dec 1, 6:10 a.m.",verified:"Dec 4, 8:03 a.m."},
+  consent:"Recorded (test flag)",crm:"No CRM match",reasons:[],flags:{timeout:true},
+  draft:{v:1,text:"Hi Riley, this is Alex with Example Realty. Happy to share a quick look at what similar homes sold for nearby. Would that be useful?"},approvedV:1},
+ {id:"OPP-1046",ws:"lightbourn",play:"Expired",status:"approved",owner:"Isaiah A.",due:"now",dueAt:"Dec 4, 11:30 a.m.",addr:"640 Mesa Verde Pl",who:"Taylor Brooks",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88451",listing:"EXP-55131",statusAt:"Nov 30, 11:59 p.m. MT",observed:"Dec 1, 6:10 a.m.",verified:"Dec 4, 8:04 a.m."},
+  consent:"Recorded (test flag)",crm:"Matched: CRM contact (test)",reasons:[],flags:{takeover:true},
+  draft:{v:1,text:"Hi Taylor, this is Alex with Example Realty. I can pull together a fresh look at nearby sales if that would help. Is selling still on your list?"},approvedV:1},
+ {id:"OPP-1047",ws:"lightbourn",play:"Expired",status:"review",owner:"Prospecting queue",due:"later",dueAt:"Dec 6, 9:00 a.m.",addr:"2209 Rio Grande Blvd",who:"Avery Patel",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2032",sid:"SRC-88502",listing:"EXP-55188",statusAt:"Dec 3, 11:59 p.m. MT",observed:"Dec 4, 6:10 a.m.",verified:"pending"},
+  consent:"Recorded (test flag)",crm:"No CRM match",reasons:["status_unverified"],
+  draft:{v:1,text:"Hi Avery, this is Alex with Example Realty. I can send a short look at what comparable homes sold for nearby. Useful, or not right now?"},approvedV:null},
+ {id:"OPP-1048",ws:"lightbourn",play:"Withdrawn",status:"held",owner:"Prospecting queue",due:"later",dueAt:"Dec 11, 9:00 a.m.",addr:"118 Cactus Flower St",who:"Jamie Ortiz",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88460",listing:"WDN-20441",statusAt:"Dec 1, 3:12 p.m. MT",observed:"Dec 2, 6:10 a.m.",verified:"pending"},
+  consent:"Unknown",crm:"No CRM match",reasons:["status_unverified","active_representation"],draft:null,approvedV:null},
+ {id:"OPP-1049",ws:"lightbourn",play:"Canceled",status:"verification",owner:"Prospecting queue",due:"later",dueAt:"Dec 7, 9:00 a.m.",addr:"5502 Ocotillo Way",who:"Drew Navarro",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2032",sid:"SRC-88511",listing:"CXL-30912",statusAt:"Dec 3, 9:40 a.m. MT",observed:"Dec 4, 6:10 a.m.",verified:"pending"},
+  consent:"Unknown",crm:"No CRM match",reasons:["status_unverified"],draft:null,approvedV:null},
+ {id:"OPP-1050",ws:"lightbourn",play:"Estate-related",status:"held",owner:"Estate specialist",due:"later",dueAt:"Human review",addr:"77 Paseo del Norte",who:"Owner of record (withheld)",tz:"unknown",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88466",listing:"EXP-55140",statusAt:"Nov 29, 11:59 p.m. MT",observed:"Dec 1, 6:10 a.m.",verified:"Dec 4, 8:05 a.m."},
+  consent:"Automated outreach disabled for this playbook",crm:"No CRM match",reasons:["human_review_only"],draft:null,approvedV:null},
+ {id:"OPP-1051",ws:"lightbourn",play:"Expired",status:"suppressed",owner:"Isaiah A.",due:"now",dueAt:"Dec 4, 9:30 a.m.",addr:"4410 Yucca Ridge Dr",who:"Sam Whitaker",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2031",sid:"SRC-88470",listing:"EXP-55144",statusAt:"Nov 29, 11:59 p.m. MT",observed:"Dec 1, 6:10 a.m.",verified:"Dec 4, 8:05 a.m."},
+  consent:"Opted out Dec 3 (test)",crm:"Matched: CRM contact (test)",reasons:["opted_out"],draft:null,approvedV:null},
+ {id:"OPP-1052",ws:"lightbourn",play:"Expired",status:"replied",owner:"Isaiah A.",due:"now",dueAt:"Dec 3, 10:00 a.m.",addr:"2871 Franklin Ridge Dr",who:"Lee Romero",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-2030",sid:"SRC-88301",listing:"EXP-54990",statusAt:"Nov 28, 11:59 p.m. MT",observed:"Nov 29, 6:10 a.m.",verified:"Dec 3, 8:00 a.m."},
+  consent:"Recorded (test flag)",crm:"No CRM match",reasons:[],reply:"Yes, send it. We may relist in spring.",
+  draft:{v:1,text:"Hi Lee, this is Alex with Example Realty. I can put together a fresh look at nearby sales. Would that help, or is selling off the table for now?"},approvedV:1},
+ {id:"OPP-2001",ws:"mesa",play:"Expired",status:"review",owner:"Mesa queue",due:"now",dueAt:"Dec 4, 9:00 a.m.",addr:"12 Example Ct",who:"Pat Example",tz:"America/Denver",
+  ev:{src:"Approved CSV (test feed)",imp:"IMP-9001",sid:"SRC-10001",listing:"EXP-90001",statusAt:"Dec 2, 11:59 p.m. MT",observed:"Dec 3, 6:10 a.m.",verified:"Dec 4, 8:00 a.m."},
+  consent:"Unknown: draft only",crm:"No CRM match",reasons:["channel_permission_unknown"],
+  draft:{v:1,text:"Hi Pat, this is a demo draft for the second brokerage. Would a fresh look at nearby sales help?"},approvedV:null}
+];
+const imports = {lightbourn:{read:120,imported:96,updated:6,duplicate:12,rejected:3,held:3},mesa:{read:14,imported:12,updated:0,duplicate:1,rejected:1,held:0}};
+const log = [
+ {t:"8:02 a.m.",who:"Atlas",what:"Import IMP-2031: 96 imported, 12 duplicates skipped (same source record)",rc:"duplicate_event",ws:"lightbourn"},
+ {t:"8:05 a.m.",who:"Guardian",what:"OPP-1051 suppressed: owner replied STOP on Dec 3 (test)",rc:"opted_out",ws:"lightbourn"},
+ {t:"8:05 a.m.",who:"Guardian",what:"OPP-1050 routed to estate specialist; automated outreach off for this playbook",rc:"human_review_only",ws:"lightbourn"},
+ {t:"9:14 a.m.",who:"Isaiah A.",what:"Approved OPP-1043 draft v1 (exact version)",rc:"",ws:"lightbourn"},
+ {t:"10:20 a.m.",who:"Pulse",what:"OPP-1052 reply received; follow-ups paused, brief sent to the assigned agent",rc:"",ws:"lightbourn"},
+ {t:"8:00 a.m.",who:"Atlas",what:"Import IMP-9001 for the second brokerage",rc:"",ws:"mesa"}
+];
+const ALL_ST = ["imported","verification","review","approved","due","dispatched","replied","handed_off","held","rejected","suppressed","failed","outcome_unknown"];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const mine = () => data.filter(d => d.ws === ws);
+let stamp = 0;
+const clock = () => { stamp += 1; return "5:" + String(30 + stamp).padStart(2, "0") + " p.m."; };
+const audit = (who, what, rc) => log.push({t:clock(), who, what, rc:rc || "", ws});
+
+function kpis(){
+  const m = mine(), im = imports[ws];
+  const reviewable = m.filter(d => d.draft).length;
+  const reviewed = m.filter(d => d.approvedV || ["rejected","handed_off","replied","dispatched"].includes(d.status)).length;
+  const sent = m.filter(d => ["dispatched","replied","handed_off","outcome_unknown"].includes(d.status)).length;
+  const replies = m.filter(d => d.status === "replied" || d.reply).length;
+  const k = [
+    [`${m.filter(d=>d.ev.verified!=="pending").length} of ${m.length}`,"opportunities verified"],
+    [`${reviewed} of ${reviewable}`,"drafts reviewed"],
+    [`${replies} of ${sent}`,"positive replies / simulated sends"],
+    [`${im.duplicate}`,"duplicate rows prevented"],
+    [`${m.filter(d=>d.status==="held").length}`,"held with a reason"],
+    ["Unknown","held appointments (not tracked yet, not zero)"]
+  ];
+  $("kpis").innerHTML = k.map(([b,s]) => `<div class="kpi"><b class="num">${esc(b)}</b><small>${esc(s)}</small></div>`).join("");
+  const parts = [["imported",im.imported,"var(--ink)"],["updated",im.updated,"var(--mute)"],["duplicate",im.duplicate,"var(--plane)"],["rejected",im.rejected,"var(--warn)"],["held",im.held,"#ffe600"]];
+  $("imp").innerHTML = `<strong>Last import: ${im.read} rows read</strong>` + parts.map(p=>`<span class="num">${p[0]} ${p[1]}</span>`).join("") +
+    `<span class="bar" aria-hidden="true">${parts.map(p=>`<i style="width:${(p[1]/im.read*100).toFixed(1)}%;background:${p[2]}"></i>`).join("")}</span>`;
+}
+
+function rows(){
+  const fp=$("fPlay").value, fs=$("fStatus").value, fo=$("fOwner").value, fd=$("fDue").value;
+  const list = mine().filter(d => (!fp||d.play===fp)&&(!fs||d.status===fs)&&(!fo||d.owner===fo)&&(!fd||d.due===fd));
+  $("nQ").textContent = mine().filter(d => d.status==="review" && d.due==="now").length + " due";
+  $("rows").innerHTML = list.length ? list.map(d => `<tr tabindex="0" data-id="${esc(d.id)}" class="${d.id===sel?"sel":""}">
+    <td data-l="Property"><b>${esc(d.addr)}</b><br><span class="sub">${esc(d.who)} · ${esc(d.id)}</span>${d.reasons.map(r=>`<br><span class="rc">${esc(r)}</span>`).join("")}</td>
+    <td data-l="Playbook">${esc(d.play)}</td>
+    <td data-l="Status"><span class="st ${esc(d.status)}">${esc(d.status.replace("_"," "))}</span></td>
+    <td data-l="Owner">${esc(d.owner)}</td>
+    <td data-l="Due" style="font-variant-numeric:tabular-nums">${esc(d.dueAt)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="sub">Nothing matches these filters.</td></tr>`;
+}
+
+function panel(){
+  const d = mine().find(x => x.id === sel);
+  if (!d){ $("panel").innerHTML = `<div class="card"><h2>Select a ticket</h2><p class="sub">Evidence, consent, timing and the draft show here. You approve the exact version you read.</p></div>`; return; }
+  const canAct = d.draft && ["review","approved"].includes(d.status) && !killed;
+  const stale = d.draft && d.approvedV && d.approvedV !== d.draft.v;
+  const key = d.draft ? `${d.ws}:${d.id}:sms:v${d.draft.v}` : "none";
+  $("panel").innerHTML = `<div class="card">
+    <h2>${esc(d.addr)}</h2><div class="sub">${esc(d.who)} · ${esc(d.play)} playbook · <span class="st ${esc(d.status)}">${esc(d.status.replace("_"," "))}</span></div>
+    <dl>
+      <dt>Source</dt><dd>${esc(d.ev.src)}, import ${esc(d.ev.imp)}, row ${esc(d.ev.sid)}</dd>
+      <dt>Listing</dt><dd>${esc(d.ev.listing)}, status at ${esc(d.ev.statusAt)}</dd>
+      <dt>Observed</dt><dd>${esc(d.ev.observed)}</dd>
+      <dt>Verified</dt><dd>${esc(d.ev.verified)}</dd>
+      <dt>CRM check</dt><dd>${esc(d.crm)}</dd>
+      <dt>Consent</dt><dd>${esc(d.consent)}</dd>
+      <dt>Timezone</dt><dd>${esc(d.tz)}</dd>
+      <dt>Review due</dt><dd>${esc(d.dueAt)} (48-hour test delay)</dd>
+      <dt>Assigned</dt><dd>${esc(d.owner)}</dd>
+      ${d.receipt?`<dt>Receipt</dt><dd>${esc(d.receipt)}</dd>`:""}
+      ${d.reply?`<dt>Reply</dt><dd>"${esc(d.reply)}"</dd>`:""}
+      ${d.reasons.length?`<dt>Reasons</dt><dd>${d.reasons.map(r=>`<span class="rc">${esc(r)}</span>`).join(" ")}</dd>`:""}
+    </dl>
+    ${d.draft ? `<div class="sub">Draft v${d.draft.v} ${d.approvedV===d.draft.v?"· approved as written":stale?"· approval is stale":"· not approved"}</div>
+      <div class="draft">${editing ? `<label for="ed" class="sub">Edit draft (saving makes a new version and clears approval)</label><textarea id="ed">${esc(d.draft.text)}</textarea>` : esc(d.draft.text)}</div>
+      <div class="idk">Idempotency key ${esc(key)}</div>` : `<p class="sub">No draft. This playbook ${d.play==="Estate-related"?"goes to a human specialist only":"waits for status and representation to be verified"}.</p>`}
+    <div class="acts">
+      ${editing ? `<button class="pri" data-a="save">Save new version</button><button data-a="cancel">Cancel</button>` :
+      `<button class="pri" data-a="approve" ${canAct&&d.status==="review"&&d.due==="now"?"":"disabled"}>Approve v${d.draft?d.draft.v:""}</button>
+       <button data-a="edit" ${canAct?"":"disabled"}>Edit</button>
+       <button data-a="defer" ${canAct?"":"disabled"}>Defer a day</button>
+       <button data-a="reject" ${canAct?"":"disabled"}>Reject</button>
+       <button data-a="handoff" ${!killed&&!["handed_off","rejected","suppressed"].includes(d.status)?"":"disabled"}>Hand off to agent</button>
+       ${d.status==="outcome_unknown"?`<button data-a="reconcile" class="pri">Reconcile receipt</button>`:""}`}
+    </div>
+    ${d.status==="review"&&d.due!=="now"?`<p class="sub">Not reviewable until ${esc(d.dueAt)}.</p>`:""}
+    ${killed?`<p class="sub">Kill switch is on. Nothing can be approved or dispatched.</p>`:""}
+  </div>`;
+}
+
+function act(a){
+  const d = mine().find(x => x.id === sel); if (!d) return;
+  if (a==="approve"){ d.approvedV=d.draft.v; d.status="approved"; d.reasons=d.reasons.filter(r=>r!=="approval_stale"); audit("Isaiah A.",`Approved ${d.id} draft v${d.draft.v} (exact version)`); }
+  if (a==="edit"){ editing=true; }
+  if (a==="cancel"){ editing=false; }
+  if (a==="save"){ const t=$("ed").value.trim(); if(t && t!==d.draft.text){ d.draft={v:d.draft.v+1,text:t}; if(d.approvedV){ d.status="review"; d.reasons=[...new Set([...d.reasons,"approval_stale"])]; } d.approvedV=null; audit("Isaiah A.",`Edited ${d.id}: draft v${d.draft.v}, earlier approval cleared`,"approval_stale"); } editing=false; }
+  if (a==="defer"){ d.status="held"; d.due="later"; d.dueAt="Dec 5, 9:00 a.m."; d.approvedV=null; audit("Isaiah A.",`Deferred ${d.id} one day`,"deferred_by_reviewer"); }
+  if (a==="reject"){ d.status="rejected"; d.approvedV=null; audit("Isaiah A.",`Rejected ${d.id}`,"rejected_by_reviewer"); }
+  if (a==="handoff"){ d.status="handed_off"; audit("Isaiah A.",`Handed ${d.id} to the assigned agent with an evidence brief`); }
+  if (a==="reconcile"){ d.status="dispatched"; d.receipt="SIM-RCPT-7781 found on provider lookup; no retry sent"; d.reasons=[]; audit("Dispatcher",`Reconciled ${d.id}: provider had accepted it, retry skipped`); }
+  render();
+}
+
+function tick(){
+  if (killed){ audit("Guardian","Due check skipped: kill switch on","kill_switch"); render(); return; }
+  let n = 0;
+  mine().filter(d => d.status==="approved" && d.due==="now").forEach(d => {
+    n++;
+    if (!d.draft || d.approvedV!==d.draft.v){ d.status="review"; d.reasons=["approval_stale"]; audit("Dispatcher",`${d.id} held: approval does not match current draft`,"approval_stale"); return; }
+    const f = d.flags || {};
+    if (f.relist){ d.status="held"; d.reasons=["active_representation"]; audit("Dispatcher",`${d.id} held at recheck: listing relisted after approval`,"active_representation"); return; }
+    if (f.takeover){ d.status="held"; d.reasons=["owner_in_conversation"]; audit("Dispatcher",`${d.id} held at recheck: agent took over the conversation`,"owner_in_conversation"); return; }
+    if (f.timeout){ d.status="outcome_unknown"; d.reasons=["provider_timeout"]; audit("Dispatcher",`${d.id} provider timed out; marked outcome unknown, reconcile before any retry`,"provider_timeout"); return; }
+    d.status="dispatched"; d.receipt="SIM-RCPT-"+(7700+n)+" (simulated, nothing sent)"; audit("Dispatcher",`${d.id} dispatched once to the simulated provider`);
+  });
+  if (!n) audit("Pulse","Due check: nothing approved and due");
+  render();
+}
+
+function map(){
+  const depts=[["Cold Prospecting","Approved feeds, verify, classify, reviewed outreach","Phase 1"],["Database Reactivation","FUB history gaps, relevant follow-up","Phase 2"],["Brokerage Onboarding","CRM connection, roster, first read-only report","Phase 2"],["Buyer Matching","Verified criteria, MLS, appointment interest","Phase 3"],["Transaction Support","Offers, under contract, 12 to 48 hour follow-up","Phase 3"],["Team Accountability","Pace Setter scorecards and coaching","Phase 3"]];
+  const shared=[["Orchestrator","Typed events to jobs, one job per contact","Maestro"],["Atlas","Normalize, dedupe, identity, provenance","Atlas"],["Nova","Intent, criteria, timing with evidence","Nova"],["Pipeline Hunter","Rank and recommend a next step","Census + Outreach"],["Pulse","Timing, cooldowns, quiet hours","Pulse"],["Scout","Match criteria to approved inventory","Scout"],["Echo","Channel drafts, one useful offer, one question","Sofia drafts"],["Closer","Verified slots on explicit interest","Booker"]];
+  const gate=[["Guardian","Allow, hold or deny with reason codes","Guardian"],["Dispatcher","Rechecks, sends exactly what was approved, keeps receipts","Courier"],["Insight / Pace Setter","Outcomes with denominators","Insight"]];
+  const cells=(a,cls)=>a.map(x=>`<div class="cell ${cls}"><h4>${esc(x[0])}</h4><p>${esc(x[1])}</p><em>${esc(x[2])}</em></div>`).join("");
+  $("mapBody").innerHTML = `<div class="lane"><b>Inputs</b><div class="cells"><div class="cell k"><h4>Approved sources</h4><p>CSV imports, FUB through ctx.crm, later MLS and PropStream adapters once rights are verified</p></div><div class="cell k"><h4>Workspace</h4><p>One per brokerage; every row carries its organization id</p></div></div></div>
+  <div class="down">feeds</div><div class="lane"><b>Departments</b><div class="cells c3">${cells(depts,"")}</div></div>
+  <div class="down">use the same agents</div><div class="lane"><b>Shared agents</b><div class="cells c4">${cells(shared,"")}</div></div>
+  <div class="down">every outside action, no exceptions</div><div class="lane"><b>The gate</b><div class="cells">${cells(gate,"gate")}</div></div>
+  <div class="down">then</div><div class="lane"><b>People</b><div class="cells"><div class="cell k"><h4>Reviewers and agents</h4><p>Approve exact drafts, take handoffs, own follow-through</p></div><div class="cell k"><h4>Broker</h4><p>Signs off before any live channel; shadow mode until then</p></div></div></div>`;
+}
+
+function auditView(){
+  $("log").innerHTML = log.filter(l=>l.ws===ws).slice().reverse().map(l=>`<li><time class="num">${esc(l.t)}</time><span><b>${esc(l.who)}</b></span><span>${esc(l.what)}${l.rc?` <code>${esc(l.rc)}</code>`:""}</span></li>`).join("");
+}
+
+function fillFilters(){
+  $("fStatus").innerHTML = `<option value="">All statuses</option>` + ALL_ST.map(s=>`<option value="${s}">${s.replace("_"," ")}</option>`).join("");
+  $("fOwner").innerHTML = `<option value="">All owners</option>` + owners[ws].map(o=>`<option>${esc(o)}</option>`).join("");
+}
+
+function route(){
+  const v = (location.hash||"#queue").slice(1);
+  const name = ["queue","map","audit"].includes(v) ? v : "queue";
+  document.querySelectorAll(".view").forEach(el => el.classList.toggle("on", el.id==="v-"+name));
+  document.querySelectorAll(".rail a[data-v]").forEach(a => a.classList.toggle("on", a.dataset.v===name && !a.classList.contains("dep")));
+}
+
+function render(){
+  $("qLede").textContent = `${NOW_LABEL}. Reviews open only when due, and the dispatcher rechecks status, consent and conversations again right before anything goes out.`;
+  kpis(); rows(); panel(); auditView();
+}
+
+$("rows").addEventListener("click", e => { const tr=e.target.closest("tr[data-id]"); if(!tr) return; sel=tr.dataset.id; editing=false; render(); });
+$("rows").addEventListener("keydown", e => { if(e.key==="Enter"){ const tr=e.target.closest("tr[data-id]"); if(tr){ sel=tr.dataset.id; editing=false; render(); } } });
+$("panel").addEventListener("click", e => { const b=e.target.closest("button[data-a]"); if(b && !b.disabled) act(b.dataset.a); });
+["fPlay","fStatus","fOwner","fDue"].forEach(id => $(id).addEventListener("change", rows));
+$("tick").addEventListener("click", tick);
+$("kill").addEventListener("click", () => { killed=!killed; $("kill").setAttribute("aria-pressed", String(killed)); $("kill").textContent = killed?"Kill switch on":"Kill switch"; audit("Isaiah A.", killed?"Kill switch turned on":"Kill switch turned off","kill_switch"); render(); });
+$("ws").addEventListener("change", () => { ws=$("ws").value; sel=null; editing=false; fillFilters(); render(); });
+window.addEventListener("hashchange", route);
+
+sel = "OPP-1042";
+fillFilters(); map(); render(); route();
+}
+</script>
+</body>
+</html>

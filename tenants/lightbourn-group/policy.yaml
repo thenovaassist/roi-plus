@@ -1,0 +1,45 @@
+# Written by Roy (ROI HQ Architect). Overrides only; everything else comes from config/policy.defaults.yaml.
+tenant:
+  id: lightbourn-group
+  team_name: The Lightbourn Group
+  timezone: America/Denver
+  mode: shadow
+  market: El Paso, TX, US
+market:
+  price_band:
+  - 300000
+  - 700000
+  median_price: null
+  client_languages:
+  - en
+  - es
+  research_source: manual (Surveyor not built yet)
+client_care:
+  first_response_minutes:
+    hot: 5
+    warm: 15
+team_standards:
+  daily_conversations_min: 5
+crm:
+  provider: fub
+roy:
+  status: draft
+  built_at: '2026-12-03T06:05:23.606818+00:00'
+  disclaimer: Contact hours, consent and disclosure settings are conservative defaults,
+    not legal advice. Your broker or an attorney must confirm them before any live
+    client channel.
+baton:
+  escalation_contacts:
+  - isaiah
+  - isacc
+insight:
+  report_to: [isaiah]    # morning report at 07:00
+outreach:
+  auto: true             # runs on its own once Census has mapped FUB and a campaign is approved (shadow until sign-off)
+  report_to: [isaiah]
+  campaigns:
+  - name: ROI Outreach
+    crm_list_name: ROI Outreach List
+    kind: auto
+    window: ["08:00", "20:00"]
+    daily_budget: 60

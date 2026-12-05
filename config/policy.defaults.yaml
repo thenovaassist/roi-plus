@@ -1,0 +1,634 @@
+# ROI AI Workforce - policy defaults (tenant: lightbourn-group, El Paso pilot)
+# Version 2.0. This file is the single source of truth for every number in the system.
+# Agents read numbers from here; specs and skills reference these keys.
+# Items marked "BROKER_CONFIRM" are conservative defaults that must be confirmed by the
+# sponsoring broker or an attorney before any live client-facing channel is turned on.
+# All times are America/Denver (Mountain Time, El Paso).
+
+tenant:
+  id: lightbourn-group
+  timezone: America/Denver
+  market: El Paso, TX
+  team_name: "The Lightbourn Group"
+  mode: shadow            # shadow | draft_only | limited_live | live
+  policy_version: "2.0.0"
+
+# ---------------------------------------------------------------------------
+# 1. Client care guarantees ("nobody feels neglected")
+# ---------------------------------------------------------------------------
+client_care:
+  first_response_minutes:          # inbound message from a contact -> human or approved reply
+    hot: 5
+    warm: 15
+    nurture: 60
+  backstop_watchdog_minutes: 60    # existing FUB pond reply watchdog stays as the safety net (24/7)
+  owner_assigned_within_minutes: 15   # every HOT lead has an accountable human owner
+  max_days_without_touch:          # by stage, any touch (human or approved automation)
+    new_lead_first_7_days: 2
+    hot_active: 3
+    warm: 7
+    appointment_set: 2
+    under_contract: 7              # TC handles; ROI only watches
+    nurture: per_pulse_cadence
+    past_client: 90
+  promised_follow_up_grace_minutes: 60   # "I'll get back to you" commitments found by Nova
+  disposition_due_hours_after_first_conversation: 24
+  disposition_reminder_hours: [24, 36]
+  disposition_escalate_to_team_lead_hours: 48
+
+# ---------------------------------------------------------------------------
+# 2. Contact hours and frequency caps (BROKER_CONFIRM)
+# ---------------------------------------------------------------------------
+contact_hours:
+  proactive_outreach:              # first touches, nurture, reactivation, outreach (TCPA quiet hours are 9 p.m. to 8 a.m.)
+    daily: ["08:00", "20:00"]
+  replies_to_client_initiated:     # client wrote first in the last 24h
+    daily: ["08:00", "21:00"]
+  agent_alerts:                    # Baton alerts to team members
+    daily: ["08:00", "21:00"]
+  after_hours_behavior: queue_to_next_window   # never send outside windows
+  holidays_no_proactive: ["01-01", "07-04", "11-26", "12-24", "12-25"]   # adjust yearly
+  status: BROKER_CONFIRM
+
+frequency_caps:                    # automated outbound, all agents combined, per contact
+  applies_to: proactive            # connect, cadence, nurture, reactivation. Replies to a client are not capped.
+  per_day: 1
+  per_rolling_7_days: 3
+  per_rolling_30_days: 8
+  human_messages_counted: false
+  min_minutes_between_automated: 240
+
+consent:
+  required_for_sms_automation: true
+  opt_out_keywords: ["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT",
+                     "ALTO", "BASTA", "PARA", "NO MAS", "NO MÁS", "REMOVE ME",
+                     "DONT TEXT", "DON'T TEXT", "WRONG NUMBER"]
+  suppression_propagation_seconds: 60
+  # Set from the signed "ROI AI Disclosure and Texting Consent: Broker Sign-off" doc.
+  # first_message (recommended) | on_request | human_approved_only. Live client texting is blocked until set.
+  ai_disclosure: REQUIRED_DECISION
+  broker_name: null                  # sponsoring broker's TREC-registered name; live texting blocked until set
+  sign_every_text: true
+  # Automated proactive texts (first texts, cadence, nurture, outreach) need recorded consent. It is never assumed:
+  consent_tags: ["sms consent", "text ok"]   # a CRM tag that records consent
+  consented_sources: []                      # BROKER_CONFIRM: lead sources whose forms collect texting consent
+  # recorded (default): only recorded consent. inquiry_window: ALSO leads who inquired in the last inquiry_days,
+  # and past clients within past_client_days of last activity. Switch only with the attorney's written OK.
+  mode: recorded
+  inquiry_days: 90
+  past_client_days: 540
+  past_client_stages: ["Past Client", "Closed"]              # later texts end with " - Sofia (AI), <team>" (plain hyphen keeps texts GSM-7)
+  client_facing_identity: "Sofia, The Lightbourn Group"
+  status: BROKER_CONFIRM
+
+# ---------------------------------------------------------------------------
+# 3. Lead temperature (Nova)
+# ---------------------------------------------------------------------------
+temperature:
+  hot_if_any:
+    - explicit_request: [call, showing, consult, valuation, offer_discussion, listing_appointment]
+    - stated_timeline_days_max: 90          # stated in the last 30 days
+    - time_bound_question: true             # "can I see it today / this weekend"
+    - new_inquiry_minutes_max: 15           # brand-new inquiry on a specific property or seller form
+  warm_if_any:
+    - stated_timeline_days: [91, 180]
+    - engaged_reply_within_days: 14
+    - new_lead_unknown_timeline_days_max: 7
+  nurture_if_any:
+    - stated_timeline_days_min: 181
+    - unknown_timeline_after_days: 30
+    - new_lead_cadence_completed_no_reply: true
+  parked: set_by_pulse_decay
+  suppressed: opted_out_or_dnc_or_do_not_contact_disposition
+
+fact_freshness_days:               # Nova marks facts stale after
+  timeline: 30
+  criteria: 45
+  financing_context: 60
+  motivation: 60
+  contact_preference: 180
+  language_preference: 365
+contradiction_review_hours: 24
+
+# ---------------------------------------------------------------------------
+# 4. Baton (Human Handoff) rotation
+# ---------------------------------------------------------------------------
+baton:
+  fire_within_seconds: 60
+  brief_note_tag: "ROI HANDOFF BRIEF"
+  fub_tag_hot: roi-hot
+  protected_owner:
+    definition: "assigned agent with logged activity in last 30 days, or an active/past client relationship"
+    exclusive_window_minutes: 3
+    silent_reassignment_allowed: false
+  sequential_rotation:
+    source: pace_setter_lead_on_roster
+    order: round_robin_fair_share    # next agent = fewest HOT offers in rolling 7 days, ties by longest wait
+    minutes_per_agent: 2
+    max_agents: 3
+  first_to_claim_broadcast:
+    starts_at_minute: 9              # after owner (3) + 3 agents x 2 min
+    minutes: 3
+    pool: all_lead_on_agents
+  escalate_team_lead_at_minute: 12
+  no_protected_owner_shift_minutes: -3   # every step starts 3 min earlier
+  escalation_contacts: ["isaiah", "isacc"]
+  incident_if_no_owner_at_minute: 15     # matches client_care.owner_assigned_within_minutes
+  critical_page_at_minute: 30             # phone call to escalation contacts
+  alert_channels: [crm_task, crm_note, sms_to_agent, voice_call_press_1]
+  accept_methods: [claim_in_fub, reply_1, press_1]
+  after_accept:
+    first_call_attempt_logged_within_minutes: 5
+    reopen_rotation_if_no_attempt_minutes: 10
+    appointment_deadline_rule: existing_claim_accountability   # first 08:00 at least 12h after claim
+  after_hours: queue_to_08_00_rotation
+  client_holding_message: allowed_if_consent_and_window   # one ack from Sofia, never more
+  human_takeover_pause_hours: 72     # any human call/text/email on the contact pauses automation
+  return_to_automation:
+    no_human_activity_days: 14
+    owner_veto_hours: 24
+    route: maestro_to_pulse
+
+dispositions: [appointment_set, nurture_short_lt_90d, nurture_long, not_interested,
+               wrong_number, already_has_agent, do_not_contact, unreachable_after_attempts,
+               duplicate, recruit_not_client]
+
+# ---------------------------------------------------------------------------
+# 5. Sofia (conversation) rules
+# ---------------------------------------------------------------------------
+sofia:
+  draft_within_minutes_of_eligible_event: 3
+  questions_per_message: 1
+  sms_target_chars: 160
+  sms_max_chars: 320
+  max_segments: 3                  # Guardian sends longer texts to review (each segment is billed)
+  max_segments_first_text: 4       # the one-time first text carries the AI disclosure, team, broker and opt-out
+  email_max_words: 150
+  max_unanswered_in_conversation_mode: 2
+  language: match_contact_documented_or_last_inbound   # en | es
+  new_lead_cadence_days: [0, 1, 4, 7, 10, 14, 21, 30]   # 8 touches; fits frequency_caps (3 per 7 days, 8 per 30)
+  suggested_agent_call_task_days: [0, 1, 4]
+  after_cadence_no_reply: pulse_long_nurture
+  appointment_windows_offered: 2       # only Booker-verified windows
+
+# ---------------------------------------------------------------------------
+# 6. Scout (listings)
+# ---------------------------------------------------------------------------
+scout:
+  max_matches: 5
+  min_fit_score: 70
+  max_stretch_matches: 1               # labeled with mismatch warning
+  hard_filters: [max_price, min_beds, area_or_zip, property_type]
+  price_over_max_allowed_pct: 0
+  sqft_soft_band_pct: 10
+  status_recheck_before_send_minutes: 60
+  feed_limit: 500                      # active listings Scout scans per match run
+  comps_days: 180                      # closed sales this recent count as CMA comps
+  max_packages_per_contact_hours: 48   # unless contact asks
+  forbidden_ranking_signals: [demographics, crime_stats, school_ratings_unrequested, religion, national_origin_proxies]
+
+# ---------------------------------------------------------------------------
+# 7. Booker (appointments)
+# ---------------------------------------------------------------------------
+booker:
+  slots_offered: 2
+  booking_horizon_hours: 72
+  bookable_hours: ["09:00", "19:00"]
+  hold_minutes: 15
+  min_lead_time_hours_without_agent_confirm: 3
+  durations_minutes:
+    buyer_consult: 60          # Isacc hosts; assigned showing agent attends
+    seller_consult: 60
+    showing_per_home: 30
+  travel_buffer_minutes: 30
+  reminders_hours_before: [24, 2]
+  outcome_logged_within_hours_after_end: 2
+  crm_invite_client: false         # adding the client to a CRM appointment can trigger the CRM's own reminder texts
+  crm_send_invitation: false       # the CRM's invitation emails stay off; Sofia confirms with the client
+  no_show_reschedule_draft_within_hours: 24
+  showing_requires_access_confirmation: true
+
+# ---------------------------------------------------------------------------
+# 8. Pulse (nurture)
+# ---------------------------------------------------------------------------
+pulse:
+  cadence_days_by_timeline:
+    "0-90": 7
+    "91-180": 14
+    "181-365": 30
+    "365+": 60
+    past_client: 90
+  decay:
+    double_interval_after_unanswered: 3
+    park_after_unanswered: 6
+    park_days: 90
+    requalify_touches_after_park: 1
+    annual_only_after_parks: 2
+  value_first_required: true            # no "just checking in"
+  anniversary_touch: true               # home anniversary, uses Handwrytten where configured
+
+# ---------------------------------------------------------------------------
+# 9. Atlas (CRM data)
+# ---------------------------------------------------------------------------
+atlas:
+  webhook_ingest_seconds: 60
+  poll_fallback_minutes: 5
+  full_reconciliation_time: "02:00"
+  duplicate_suggest_min_score: 0.85
+  auto_merge: false
+  coverage_report_time: "06:30"
+
+# ---------------------------------------------------------------------------
+# 10. Guardian and Courier
+# ---------------------------------------------------------------------------
+guardian:
+  decision_latency_ms_p95: 500
+  approval_expiry_minutes: 10
+  review_queue_sla_business_hours: 4
+  kill_switch_levels: [global, channel, agent, contact, campaign]
+  kill_switch_propagation_seconds: 60
+
+courier:
+  live_capabilities: []            # e.g. [agent_alert] for Baton live, later [client_message]. Empty = nothing real is executed.
+  agent_alert_provider: twilio     # Baton's alerts to team members, to each roster entry's `phone`
+  client_message_provider: twilio  # twilio (logged to the FUB timeline) | fub_ui (legacy screen-sender)
+  send_route: null                 # lofty_native | fub_automation | twilio_branded | boldtrail_campaign (null: from client_message_provider)
+  send_retry_seconds: 60           # one retry after this; a second failure is marked failed and the agent is told
+  fub_automation:                  # route 2 for FUB: ROI fills a custom field and tags; the team's FUB automation sends
+    field: customRoiNextText
+    tag: roi_send_now
+    confirm_minutes: 15            # no sign of the text on the timeline by then: marked unconfirmed, agent told
+    confirmed_by: null             # who tested in FUB that the automation sends texts and merges the field
+  email_provider: sendgrid         # agent_email / client_email (CMA PDFs). Key in the Vault: SENDGRID_API_KEY
+  email:
+    from: null                     # a verified sender on the team's domain, e.g. reports@lightbourngroup.com
+    max_attachment_mb: 10
+  twilio:
+    alerts_from: null              # E.164 number on the team's A2P 10DLC campaign, e.g. "+19155550100"
+    clients_from: null
+  safe_list: []                    # E.164. Until tenant.mode is live, client texts go ONLY to these numbers
+
+# FUB screen-sender (Courier's texting tool). A fixed script, not an improvising agent:
+# open the lead in FUB, type the exact Guardian-approved text, press send, confirm it on the timeline.
+# Selectors are placeholders until `roi fubui inspect` is run against your FUB account.
+fub_ui:
+  sender_user: "Sofia (dedicated FUB user)"   # log in once with `roi fubui login`
+  base_url: "https://app.followupboss.com"    # use your team's FUB address if different
+  person_url: "{base_url}/2/people/view/{person_id}"
+  selectors:
+    open_composer: "role=button[name=\"Text\" i]"
+    textbox: "textarea"
+    send_button: "role=button[name=\"Send\" i]"
+  safe_list: []                    # E.164 numbers. While mode != live, ONLY these numbers can be texted.
+  min_seconds_between_sends: 45    # steady pace: protects deliverability and keeps FUB responsive
+  max_per_hour: 40
+  max_per_day: 200
+  page_timeout_seconds: 25
+  screenshot_receipts: true
+  verify_on_timeline: true         # a send only counts when the text is visible on the lead's timeline
+  never_retry_unverified: true     # an unconfirmed send is checked via the FUB API before any retry
+  status: CONFIRM_WITH_FUB         # ask FUB in writing whether UI automation by a dedicated user is allowed
+  retry_backoff_minutes: [1, 5, 15]
+  max_retries: 3
+  unknown_outcome_reconcile_minutes: 15
+  never_retry_unknown_without_reconcile: true
+
+# ---------------------------------------------------------------------------
+# 11. Maestro (orchestration)
+# ---------------------------------------------------------------------------
+maestro:
+  priorities:
+    P0: [opt_out, human_takeover, kill_switch, complaint]
+    P1: [hot_inbound, baton_rotation]
+    P2: [appointment_workflow]
+    P3: [warm_reply]
+    P4: [reactivation]
+    P5: [nurture]
+    P6: [content, reporting]
+  one_active_job_per_contact: true
+  llm_job_timeout_seconds: 120
+  job_retries: 2
+  dead_letter_review_business_hours: 4
+  daily_model_budget_usd: 15
+  budget_alert_pct: 80
+  budget_hard_stop: true
+
+# ---------------------------------------------------------------------------
+# 12. Social department
+# ---------------------------------------------------------------------------
+social:
+  single_automated_responder_per_inbox: true
+  meta_dm_responder: meta_muse          # meta_muse | sofia | human  (Muse = external Meta tool)
+  tiktok_dm_responder: human            # until TikTok Business Messaging API Advanced Access approved
+  inbox_poll_minutes: 5
+  dm_triage_within_minutes: 5
+  unanswered_lead_dm_alert_minutes: 15  # during 08:00-21:00
+  unanswered_lead_dm_escalate_minutes: 30
+  escalation_contacts: ["isaiah", "isacc"]
+  meta_standard_window_hours: 24        # automated replies only inside this window
+  meta_human_agent_window_days: 7       # human replies only
+  responder_audit_sample_per_week: 20   # conversations reviewed by a human
+  content_plan_due: "Sunday 18:00"
+  content_approval_required: true
+  default_cadence_per_week:             # adjust to Isacc's actual plan
+    instagram_reels: 5
+    tiktok_videos: 5
+    facebook_posts: 5
+    youtube_long_form: 1
+    youtube_shorts: 3
+  dm_categories: [buyer_lead, seller_lead, agent_recruit, vendor, past_client, fan_engagement, spam]
+
+# ---------------------------------------------------------------------------
+# 13. Insight (reporting)
+# ---------------------------------------------------------------------------
+insight:
+  daily_ops_report: "07:00"
+  report_to: []                      # roster ids that get the morning report by text, e.g. [isaiah, isacc]
+  daily_social_report: "07:15"
+  weekly_leaderboard: "Monday 08:00"
+  week_definition: "Monday 00:00 to Sunday 23:59"
+  day0_snapshot: automatic           # first report becomes the baseline, no extra work
+  pace_setter:
+    window_days: 14
+    lead_on_if_all:
+      median_first_call_minutes_max: 5
+      disposition_compliance_pct_min: 90
+      appointment_set_rate_pct_min: 10
+    lead_off_recommend_if_any:
+      missed_hot_first_attempts_7d: 2
+      disposition_compliance_pct_below: 70
+    decision: human_only
+  fairness:
+    max_hot_offer_gap_per_week: 1     # lead-on agents stay within 1 offer of each other
+
+# ---------------------------------------------------------------------------
+# 14. Model routing (cost control)
+# ---------------------------------------------------------------------------
+model_routing:
+  models:                          # verify IDs and pricing before going live
+    small: claude-haiku-5-5
+    mid: claude-sonnet-5-5
+    large: claude-opus-5-5
+  deterministic_code: [atlas_sync, guardian, courier, maestro_scheduling, baton_rotation, booker_slots, pulse_dates, insight_metrics, radar_counts]
+  small_model: [dm_triage, opt_out_intent, temperature_assist, dedupe_explanations]
+  mid_model: [nova_extraction, sofia_drafts, scout_explanations, prism_content, handoff_brief]
+  large_model: [weekly_strategy_review, hard_conflicts]
+  prompt_caching: true
+  batch_nightly_jobs: true
+  # USD per million tokens, standard (non-batch) API. Source: platform.claude.com/docs/en/about-claude/pricing
+  # (checked 2026-12-04). Haiku 5.5 has a higher tier for prompts over 100K input tokens. Batch API = 50% off.
+  # The budget meter in roi/llm.py uses these to price every call. Re-check before changing plans or caps.
+  prices_usd_per_mtok:
+    claude-haiku-5-5:
+      input: 0.10
+      cache_write: 0.125
+      cache_read: 0.01
+      output: 0.50
+      long_prompt_tokens: 100000
+      long: {input: 0.50, cache_write: 0.625, cache_read: 0.05, output: 2.50}
+    claude-sonnet-5-5: {input: 2.0, cache_write: 2.5, cache_read: 0.10, output: 10.0}
+    claude-opus-5-5: {input: 4.0, cache_write: 5.0, cache_read: 0.20, output: 20.0}
+
+# ---------------------------------------------------------------------------
+# Census: maps the CRM (lists, ponds, stages, pipelines) before any outreach. Read-only.
+# ---------------------------------------------------------------------------
+census:
+  auto: true                       # map a new team's CRM first, then refresh on schedule
+  refresh_days: 7
+  sample_per_segment: 50           # people sampled per list/pond/stage to measure it
+  top_opportunities: 5
+  max_daily_budget: 80             # cap for the outreach campaigns Census proposes
+  seller_window: ["08:00", "20:00"]  # campaigns run all day; batches and daily budgets spread the texts out
+  default_window: ["08:00", "20:00"]
+  research_refresh_days: 7
+  labels_at: "06:30"               # daily incremental contact labeling (team-local); full relabel every refresh_days
+  label_max_contacts: 20000        # per run
+  model_labels_per_run: 500        # contacts the rules aren't sure about go to Haiku, up to this many per run
+  weights:                         # Outreach List score = intent x timeline x recency x segment (Coach may test these)
+    intent: {high: 1.0, medium: 0.6, low: 0.3, none: 0.1}
+    timeline: {"<90d": 1.0, "90-180d": 0.7, "180d+": 0.4, unknown: 0.5}
+    recency: {hot: 1.0, warm: 0.8, cool: 0.6, cold: 0.4}
+    segment: {seller: 1.0, past_client: 0.75, buyer: 0.7, investor: 0.55, sphere: 0.5, renter: 0.4, agent_referral: 0.4, unknown: 0.2}
+
+# ---------------------------------------------------------------------------
+# Orchestrator (command center): the day plan
+# ---------------------------------------------------------------------------
+orchestrator:
+  plan_at: "07:00"                 # team-local
+  census_stale_hours: 48           # older Census: reduced plan (replies and hot leads only) and an alert         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
+
+# ---------------------------------------------------------------------------
+# Oversight team (internal; reports to Chato; never contacts leads or writes to a CRM)
+# ---------------------------------------------------------------------------
+oversight:
+  report_to: []                    # roster ids that get Ledger/Monitor/Coach reports; empty = insight.report_to
+  ledger:
+    daily_at: "21:00"
+    weekly_day: 0                  # Monday
+    weekly_at: "05:30"
+    send_all_clear: true           # one line on quiet days ("All clear · $X · N appts")
+    spike_multiple: 2              # spend above this x the 7-day average is an alert
+    no_output_min_usd: 1.0         # a lead-facing agent spending this with no messages out is an alert
+    opt_out_min_sends: 20          # a number needs this many sends before its opt-out rate counts
+    slow_days: 3                   # a number over the opt-out line runs at half its cap this long
+  monitor:
+    at: "05:15"
+    min_sample: 50                 # calls per tier before a DEMOTE flag
+    min_sample_escalation: 20
+    promote_escalation_rate: 0.30
+  coach:
+    at: "05:00"
+    auto_promote: false            # trust ramp: weeks 1-4 Chato approves everything; then turn on for low-risk rows
+    auto_start: false              # low-risk experiments start without approval once this is on
+    max_new_experiments: 2         # per morning
+    max_open_experiments: 4
+    note_min_sends: 10
+  experiments:
+    min_sample: 100                # sends per arm before deciding (or max_days, whichever first)
+    max_days: 14
+    guardrail_multiple: 1.5        # test opt-out rate above this x control: rolled back, even mid-experiment
+    guardrail_min_sends: 20
+    opt_out_floor: 0.01
+
+# ---------------------------------------------------------------------------
+# Compliance gate (protected: Coach never changes these)
+# ---------------------------------------------------------------------------
+compliance:
+  model_review: true               # Haiku reviews every lead text after the code checks (Sonnet when unsure)
+
+# ---------------------------------------------------------------------------
+# CMA on request (Roy: "listing appointment at 123 Main, pull a CMA and absorption rate within a mile")
+# Built from the brokerage's licensed MLS copy only. A pricing tool for the agent, not an appraisal.
+# ---------------------------------------------------------------------------
+cma:
+  radius_miles: 1.0                # default when the agent doesn't say
+  widen_radius_miles: [1.5, 2.0]   # tried in order when fewer than min_comps are found
+  max_radius_miles: 5
+  sold_within_days: 180
+  min_comps: 3
+  max_comps: 6
+  beds_tolerance: 1
+  sqft_tolerance_pct: 20
+  active_competition_shown: 5
+  absorption_months: 6             # sold in the last N months / N = homes sold per month
+  market_months_of_inventory:      # common rule of thumb for the label only
+    sellers_below: 4
+    buyers_above: 6
+  email_subject: "Your market analysis for {address}"
+
+# ---------------------------------------------------------------------------
+# Integrations a team connects at onboarding (Roy writes these; secrets live in the Vault, never here)
+# ---------------------------------------------------------------------------
+integrations:
+  google_calendar: not_connected   # connected | not_connected. Booker reads real free/busy only when connected
+  calendar_file: false             # v0.1 test stand-in: tenants/<slug>/calendars.json counts as a verified calendar
+  mls:
+    # A licensed data feed approved by the MLS (RESO Web API through its vendor, IDX or VOW),
+    # issued to the brokerage. Never an agent's personal MLS login: sharing or automating a member
+    # login breaks MLS rules. The feed's token goes in the Vault under vault_key.
+    provider: null                 # e.g. bridge | trestle | spark | mls_direct
+    feed_type: null                # idx | vow | broker_back_office
+    status: not_requested          # not_requested | requested | approved
+    approved_uses: []              # e.g. [buyer_matching, cma, agent_search]. Scout and Roy use it only for these
+    vault_key: MLS_FEED_TOKEN
+    base_url: null                 # the feed's RESO Web API root, e.g. https://api.<vendor>.com/reso/odata
+    resource: Property
+    cache: false                   # true only if the license allows a local copy; Roy and Scout read the copy
+    sync_minutes: 15
+    first_sync_days: 365           # first pull: listings changed in the last year (sold comps for CMAs)
+    sync_statuses: [Active, Pending, Closed]
+    page_size: 200
+    max_pages_per_run: 10
+    search_limit: 10               # results per search for Scout and Roy
+
+# ---------------------------------------------------------------------------
+# Sofia outreach (the old isaiah-agent prospecting loop, on the Workforce)
+# ---------------------------------------------------------------------------
+outreach:
+  auto: false                      # true: the scheduler runs each campaign inside its window, on its own
+  require_census: true             # no outreach until Census has mapped the CRM; Census-proposed campaigns need approval
+  daily_total_cap: 200             # outreach first texts per team per day, all campaigns
+  batch_per_run: 20                # per pass, so texts spread across the window
+  minutes_between_runs: 30
+  page_size: 100
+  cooldown_days: 30                # skip anyone texted in this many days
+  agent_lead_quiet_days: 14        # an agent's lead with no stage limit (nurture etc.) counts as quiet after this
+  report_to: []                    # roster ids that get each day's summary by text, e.g. [isaiah]
+  report_at: "18:00"               # local time for the daily summary
+  team_email_domains: []           # e.g. ["@brianburds.com"]: team members are never prospected
+  skip_tags: ["dnc", "do not contact", "do not call"]
+  skip_stages: ["Under Contract", "Pending", "Active Client", "Trash"]   # deals underway are never prospected
+  use_day_plan: true               # work the Orchestrator's plan (top-down from Census's Outreach List)
+  campaigns: []
+  # - {name: ROI Outreach, crm_list_name: "ROI Outreach List", kind: auto, window: ["09:00", "12:00"], daily_budget: 60}
+  # - {name: Sellers, crm_list_id: "69", kind: seller, window: ["09:00", "12:00"], daily_budget: 80}
+  # - {name: Past buyers, crm_list_id: "72", kind: reactivation, window: ["14:00", "17:00"], daily_budget: 40}
+  #   kind: seller | buyer | reactivation | auto (auto reads each lead's CRM tags and stage)
+  #   Leads an agent owns get the agent check-in text instead, only when the agent has gone quiet.
+
+# ---------------------------------------------------------------------------
+# Pilot proposals from the ROI Skill Base (Dec 2026). NOT ACTIVE: no code reads this block.
+# Each is a starting point waiting for a written approval; the existing numbers above stay in effect until then.
+# ---------------------------------------------------------------------------
+pilot_proposals:
+  outreach_cadence:                 # existing: sofia.new_lead_cadence_days + frequency_caps
+    warm: {touches: 3, days: 10}
+    cold: {touches: 2, days: 14}
+  post_close_checkin_days: [7, 30]  # existing: pulse.cadence_days_by_timeline.past_client (90)
+  annual_homeownership_checkin: true
+  escrow_updates_per_week: 2
+  coaching_baseline:                # existing: team_standards.daily_conversations_min in the team's policy
+    conversations_per_day: 3
+    appointments_per_week: 4
+  reel_seconds: [20, 45]
+
+# ---------------------------------------------------------------------------
+# Draft-only agents (social, ads, prospecting, transactions, coaching). They file work items for a person.
+# Numbers marked STARTING POINT have not been approved by the broker or the budget owner.
+# ---------------------------------------------------------------------------
+critic:
+  special_ad_category: HOUSING
+  blocked_targeting: [age, age_min, age_max, gender, zip, zips, postal_code, exclusions, excluded_audiences, lookalike]
+  steering_phrases:                 # describe the property, never the people or the neighborhood's residents
+    - perfect for families
+    - perfect for young families
+    - great for families
+    - family-friendly neighborhood
+    - safe neighborhood
+    - good schools
+    - great schools
+    - exclusive neighborhood
+    - adults only
+    - no kids
+    - ideal for singles
+    - young professionals
+    - empty nesters
+    - mature couple
+    - walking distance to church
+    - able-bodied
+  unverifiable_claims: [guaranteed, will appreciate, can't lose, best price in, pre-approved, no risk]
+  require_team_name_in_ads: true
+
+prism:
+  ideas_per_week: 5
+  audiences: [first_time_buyer, move_up_seller, seller, relocation, past_client]
+  platforms: [instagram, tiktok, facebook, youtube]
+
+desks:                              # Lens, Loop, Commons, Studio
+  platform_agent: {instagram: lens, tiktok: loop, facebook: commons, youtube: studio}
+  responder_key: {instagram: meta_dm_responder, facebook: meta_dm_responder, tiktok: tiktok_dm_responder}
+  high_intent_words: [showing, tour, see it, price, how much, available, sell, selling, buy, buying, offer,
+                      ver la casa, precio, cuanto, disponible, vender, comprar]
+
+ads:
+  budget_owner: null                # roster id or name; the only person who can approve spend
+  monthly_budget_usd: null          # unset: Apex and Spend stay planning-only
+  cpl_ceiling_usd: null
+  min_sample_for_rate: 30           # closed-lead sample needed before a lead-to-close rate counts as supported
+  test_share_pct: 20                # STARTING POINT: share of an approved ceiling for tests
+  pacing_tolerance_pct: 15          # STARTING POINT
+  attribution_lag_days: 3           # STARTING POINT
+  channels:
+    meta: {agent: beacon, active: false}
+    google: {agent: signal, active: false}
+    tiktok: {agent: tempo, active: false}
+
+ranger:
+  statuses_to_review: [Expired, Withdrawn, Canceled]
+  held_statuses: [Withdrawn]        # possibly still represented: a licensed agent verifies first
+  freshness_days: 30
+  weights: {freshness: 40, fit: 30, verifiable: 30}
+  sensitive_flags: [probate, deceased, death, estate, obituary, divorce, foreclosure, pre-foreclosure, bankruptcy]
+  approved_sources: [mls]           # add county_records or a vendor export only after it is approved
+
+dialer:
+  max_queue: 40
+  recall_block_hours: 24
+  skip_dispositions: [already_has_agent, do_not_contact, not_interested, wrong_number, duplicate]
+  dispositions: [live, voicemail, no_answer, wrong_number, callback, opt_out, has_agent]
+  opener: "Hi {first_name}, this is {agent_name} with {team_name}. I'm calling about {reason}. Is now an okay time?"
+  voicemail: "Hi {first_name}, {agent_name} with {team_name}. I'm calling about {reason}. You can reach me at {callback_number}."
+  voicemail_allowed: false          # leave voicemail only once the broker approves it
+
+anchor:
+  milestones: [execution, earnest_money, option_period_end, title_commitment, inspection, appraisal, loan_approval,
+               repairs, walk_through, closing, possession]
+  reminder_days_before: [3, 1]      # STARTING POINT
+  offer_ack_minutes: 60             # STARTING POINT: an unacknowledged offer is escalated after this
+
+quill:
+  watermark: "DRAFT - NOT FOR SIGNATURE - PENDING LICENSED REVIEW"
+  reviewers: []                     # named licensed reviewers; empty = nothing can be released
+  catalog: {}                       # form_key: {name: "...", version: "...", required: [field, ...]} from the broker
+
+compass:
+  scenarios:
+    zillow_buyer_intro: {hidden_objection: "Burned by an agent who never called back"}
+    open_house_lead: {hidden_objection: "Not sure they can sell their current home in time"}
+    representation_objection: {hidden_objection: "Does not understand what the agreement commits them to"}
+    fee_discussion: {hidden_objection: "A relative told them every agent charges the same"}
+    fsbo: {hidden_objection: "Worried an agent will underprice the home to sell fast"}
+    expired_listing: {hidden_objection: "Embarrassed the home did not sell and tired of showings"}
+    pricing_objection: {hidden_objection: "Needs a certain net to afford the next home"}
+    no_show: {hidden_objection: "Partner was not on board with meeting yet"}
+  checks: [real_objection, clear_next_step, led_professionally]
