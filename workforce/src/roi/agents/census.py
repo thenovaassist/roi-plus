@@ -353,6 +353,13 @@ def tick(ctx):
             run(ctx)
         except Exception as e:
             ctx.say("census", f"CRM survey failed: {e}")
+    from . import census_labels
+    go, full = census_labels.due(ctx) if (ctx.crm and latest(ctx)) else (False, False)
+    if go and ctx.policy.get("census.auto", True):
+        try:
+            census_labels.run(ctx, full=full)
+        except Exception as e:
+            ctx.say("census", f"Contact labeling failed: {e}")
 
 
 def summarize(m: dict) -> str:

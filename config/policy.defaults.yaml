@@ -400,7 +400,22 @@ census:
   max_daily_budget: 80             # cap for the outreach campaigns Census proposes
   seller_window: ["08:00", "20:00"]  # campaigns run all day; batches and daily budgets spread the texts out
   default_window: ["08:00", "20:00"]
-  research_refresh_days: 7         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
+  research_refresh_days: 7
+  labels_at: "06:30"               # daily incremental contact labeling (team-local); full relabel every refresh_days
+  label_max_contacts: 20000        # per run
+  model_labels_per_run: 500        # contacts the rules aren't sure about go to Haiku, up to this many per run
+  weights:                         # Outreach List score = intent x timeline x recency x segment (Coach may test these)
+    intent: {high: 1.0, medium: 0.6, low: 0.3, none: 0.1}
+    timeline: {"<90d": 1.0, "90-180d": 0.7, "180d+": 0.4, unknown: 0.5}
+    recency: {hot: 1.0, warm: 0.8, cool: 0.6, cold: 0.4}
+    segment: {seller: 1.0, past_client: 0.75, buyer: 0.7, investor: 0.55, sphere: 0.5, renter: 0.4, agent_referral: 0.4, unknown: 0.2}
+
+# ---------------------------------------------------------------------------
+# Orchestrator (command center): the day plan
+# ---------------------------------------------------------------------------
+orchestrator:
+  plan_at: "07:00"                 # team-local
+  census_stale_hours: 48           # older Census: reduced plan (replies and hot leads only) and an alert         # re-probe the CRM (what the team's key can do) this often, and when the provider changes
 
 # ---------------------------------------------------------------------------
 # Compliance gate (protected: Coach never changes these)
@@ -470,6 +485,7 @@ outreach:
   team_email_domains: []           # e.g. ["@brianburds.com"]: team members are never prospected
   skip_tags: ["dnc", "do not contact", "do not call"]
   skip_stages: ["Under Contract", "Pending", "Active Client", "Trash"]   # deals underway are never prospected
+  use_day_plan: true               # work the Orchestrator's plan (top-down from Census's Outreach List)
   campaigns: []
   # - {name: ROI Outreach, crm_list_name: "ROI Outreach List", kind: auto, window: ["09:00", "12:00"], daily_budget: 60}
   # - {name: Sellers, crm_list_id: "69", kind: seller, window: ["09:00", "12:00"], daily_budget: 80}

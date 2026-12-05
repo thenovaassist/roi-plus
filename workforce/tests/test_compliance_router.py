@@ -198,6 +198,8 @@ def test_courier_refuses_a_live_send_without_a_compliance_pass(s):
     s.ctx.lofty = FakeLofty()
     cid = _lead(s)
     before = len(s.ctx.lofty.sent)
+    held = s.ctx.propose("sofia", "client_message", cid, {"text": "Hi Rosa \u2014 quick question?", "kind": "reply", "channel": "sms"})
+    assert held["decision"] == "REVIEW"
     from roi.agents import courier
-    r = courier.execute(s.ctx, "no-such-proposal", "sofia", "client_message", cid, {"text": "hi", "kind": "reply"})
+    r = courier.execute(s.ctx, held["proposal_id"], "sofia", "client_message", cid, {"text": "hi", "kind": "reply"})
     assert r["status"] == "blocked" and len(s.ctx.lofty.sent) == before

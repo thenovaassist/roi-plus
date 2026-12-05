@@ -33,7 +33,36 @@ def campaigns(ctx) -> list[dict]:
     own = [c for c in (ctx.policy.get("outreach.campaigns") or [])
            if c.get("name") and (c.get("crm_list_id") or c.get("crm_list_name"))]
     names = {c["name"].lower() for c in own}
-    return own + [c for c in census.approved_campaigns(ctx) if c["name"].lower() not in names]
+    out = own + [c for c in census.approved_campaigns(ctx) if c["name"].lower() not in names]
+    if ctx.policy.get("outreach.use_day_plan", True):   # the Orchestrator's plan, top-down from the Outreach List
+        from .agents import orchestrator
+        plan = orchestrator.today(ctx)
+        if plan and plan.get("assignments"):
+            out.insert(0, {"name": DAY_PLAN, "source": "day_plan", "kind": "auto",
+                           "window": ctx.policy.get("census.default_window"),
+                           "daily_budget": len(plan["assignments"])})
+    return out
+
+
+DAY_PLAN = "Day plan"
+SEGMENT_KIND = {"seller": "seller", "buyer": "buyer", "renter": "buyer"}
+
+
+def _page(ctx, camp, list_id, page, offset):
+    """The next people to work: from the CRM list, or from today's plan assignments in plan order."""
+    if camp.get("source") != "day_plan":
+        return ctx.crm.list_people(list_id, limit=page, offset=offset)
+    from .agents import orchestrator
+    plan = orchestrator.today(ctx) or {}
+    out = []
+    for a in (plan.get("assignments") or [])[offset:offset + page]:
+        try:
+            person = dict(ctx.crm.person(a["lead_id"]))
+        except Exception:
+            continue
+        person["_segment"], person["_experiment_id"], person["_variant_id"] = a.get("segment"), a.get("experiment_id"), a.get("variant_id")
+        out.append(person)
+    return out
 
 
 def require_map(ctx):
@@ -61,6 +90,8 @@ def lead_kind(camp: dict, person: dict) -> str:
     kind = camp.get("kind", "seller")
     if kind != "auto":
         return kind
+    if person.get("_segment"):
+        return SEGMENT_KIND.get(person["_segment"], "reactivation")
     from .agents.census import OUTREACH_KIND
     if camp.get("segment_kind") in OUTREACH_KIND:
         return OUTREACH_KIND[camp["segment_kind"]]
@@ -185,14 +216,14 @@ def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) 
               "blocked": 0, "skipped": {}}
     drafts, texted_ids = [], []
     roster_users = set(atlas.roster_by_crm_user(p))
-    list_id = resolve_list_id(ctx, camp)
-    if camp.get("kind") == "auto" and not camp.get("segment_kind"):
+    list_id = resolve_list_id(ctx, camp) if camp.get("source") != "day_plan" else None
+    if camp.get("kind") == "auto" and not camp.get("segment_kind") and list_id:
         from .agents import census
         camp = {**camp, "segment_kind": census.segment_kind(ctx, list_id)}
     offset, page = _offset(ctx, camp["name"]), int(p.get("outreach.page_size", 100))
     attempts_cap = max(budget, 0) * 5  # never page through a whole database in one pass
     while budget > 0 and counts["looked_at"] < attempts_cap:
-        people = ctx.crm.list_people(list_id, limit=page, offset=offset)
+        people = _page(ctx, camp, list_id, page, offset)
         if not people:
             offset = 0  # end of the list: start over next pass
             break
@@ -216,7 +247,9 @@ def run_campaign(ctx, name: str, limit: int | None = None, report: bool = True) 
                 res = sofia.send(ctx, cid, "check_in", extra={"campaign": camp["name"], "owner": c["owner"],
                                                               "agent": owner["name"].split()[0]})
             else:
-                res = sofia.send(ctx, cid, "outreach", extra={"campaign": camp["name"], "kind": lead_kind(camp, person)})
+                res = sofia.send(ctx, cid, "outreach", extra={"campaign": camp["name"], "kind": lead_kind(camp, person),
+                                                              "experiment_id": person.get("_experiment_id"),
+                                                              "variant_id": person.get("_variant_id")})
             status = (res.get("result") or {}).get("status")
             if res["decision"] == "ALLOW" and status in SENT:
                 counts["agent_check_ins" if c["owner"] else "texted"] += 1

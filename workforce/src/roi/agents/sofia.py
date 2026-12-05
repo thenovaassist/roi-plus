@@ -176,6 +176,8 @@ def send(ctx, contact_id: str, kind: str, question: str | None = None, extra: di
         payload["campaign"] = (extra or {}).get("campaign")
     if kind == "check_in":
         payload["owner"] = (extra or {}).get("owner")
+    if (extra or {}).get("experiment_id"):   # Coach's experiment arm, so outcomes can be compared per variant
+        payload["experiment_id"], payload["variant_id"] = extra["experiment_id"], extra.get("variant_id")
     res = ctx.propose("sofia", "client_message", contact_id, payload, trace_id)
     label = {"ALLOW": "drafted + " + (res["result"]["status"] if res["result"] else ""),
              "REVIEW": "sent to human review", "DENY": "blocked"}[res["decision"]]

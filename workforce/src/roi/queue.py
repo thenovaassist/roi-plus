@@ -127,6 +127,8 @@ class Worker:
                         atlas.poll_replies(ctx)
                         from . import send_router
                         send_router.confirm_triggered(ctx)  # FUB automation sends: confirm on the timeline
+                    from .agents import orchestrator
+                    orchestrator.tick(ctx)          # the day plan at ~7 AM, from Census's Outreach List
                     maestro.tick(ctx)
                     from . import outreach
                     from .agents import insight
